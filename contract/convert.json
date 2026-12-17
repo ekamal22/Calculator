@@ -1,0 +1,804 @@
+{
+  "description": "Currency mode convert endpoint. Cases carry the state of the exchange rates they assume (fresh, stale or unavailable). Read by the backend handler tests and the frontend API client tests.",
+  "method": "POST",
+  "path": "/api/v1/convert",
+  "cases": [
+    {
+      "name": "usd to eur",
+      "state": "fresh",
+      "request": {
+        "amount": "250",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 200,
+      "response": {
+        "amount": "250",
+        "from": "USD",
+        "to": "EUR",
+        "rate": "0.93423",
+        "result": "233.56",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "lower-case codes and surrounding spaces",
+      "state": "fresh",
+      "request": {
+        "amount": " 250 ",
+        "from": "usd",
+        "to": " eur "
+      },
+      "status": 200,
+      "response": {
+        "amount": "250",
+        "from": "USD",
+        "to": "EUR",
+        "rate": "0.93423",
+        "result": "233.56",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "eur to usd",
+      "state": "fresh",
+      "request": {
+        "amount": "100",
+        "from": "EUR",
+        "to": "USD"
+      },
+      "status": 200,
+      "response": {
+        "amount": "100",
+        "from": "EUR",
+        "to": "USD",
+        "rate": "1.0704",
+        "result": "107.04",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "cross rate into a zero-decimal currency",
+      "state": "fresh",
+      "request": {
+        "amount": "100",
+        "from": "USD",
+        "to": "JPY"
+      },
+      "status": 200,
+      "response": {
+        "amount": "100",
+        "from": "USD",
+        "to": "JPY",
+        "rate": "162.014",
+        "result": "16201",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "small unit rate",
+      "state": "fresh",
+      "request": {
+        "amount": "5000",
+        "from": "JPY",
+        "to": "GBP"
+      },
+      "status": 200,
+      "response": {
+        "amount": "5000",
+        "from": "JPY",
+        "to": "GBP",
+        "rate": "0.0048371",
+        "result": "24.19",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "leading decimal point",
+      "state": "fresh",
+      "request": {
+        "amount": ".5",
+        "from": "EUR",
+        "to": "USD"
+      },
+      "status": 200,
+      "response": {
+        "amount": ".5",
+        "from": "EUR",
+        "to": "USD",
+        "rate": "1.0704",
+        "result": "0.54",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "trailing decimal point",
+      "state": "fresh",
+      "request": {
+        "amount": "250.",
+        "from": "EUR",
+        "to": "EUR"
+      },
+      "status": 200,
+      "response": {
+        "amount": "250.",
+        "from": "EUR",
+        "to": "EUR",
+        "rate": "1",
+        "result": "250.00",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "zero amount",
+      "state": "fresh",
+      "request": {
+        "amount": "0",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 200,
+      "response": {
+        "amount": "0",
+        "from": "USD",
+        "to": "EUR",
+        "rate": "0.93423",
+        "result": "0.00",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "zero amount in a zero-decimal currency",
+      "state": "fresh",
+      "request": {
+        "amount": "0",
+        "from": "USD",
+        "to": "JPY"
+      },
+      "status": 200,
+      "response": {
+        "amount": "0",
+        "from": "USD",
+        "to": "JPY",
+        "rate": "162.014",
+        "result": "0",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "same currency rounds to minor units",
+      "state": "fresh",
+      "request": {
+        "amount": "12.345678",
+        "from": "EUR",
+        "to": "EUR"
+      },
+      "status": 200,
+      "response": {
+        "amount": "12.345678",
+        "from": "EUR",
+        "to": "EUR",
+        "rate": "1",
+        "result": "12.35",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "same zero-decimal currency rounds half away from zero",
+      "state": "fresh",
+      "request": {
+        "amount": "12.5",
+        "from": "JPY",
+        "to": "JPY"
+      },
+      "status": 200,
+      "response": {
+        "amount": "12.5",
+        "from": "JPY",
+        "to": "JPY",
+        "rate": "1",
+        "result": "13",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "three-decimal currency",
+      "state": "fresh",
+      "request": {
+        "amount": "10",
+        "from": "EUR",
+        "to": "KWD"
+      },
+      "status": 200,
+      "response": {
+        "amount": "10",
+        "from": "EUR",
+        "to": "KWD",
+        "rate": "0.33",
+        "result": "3.300",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "largest amount",
+      "state": "fresh",
+      "request": {
+        "amount": "999999999999999",
+        "from": "EUR",
+        "to": "JPY"
+      },
+      "status": 200,
+      "response": {
+        "amount": "999999999999999",
+        "from": "EUR",
+        "to": "JPY",
+        "rate": "173.42",
+        "result": "173419999999999827",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "smallest amount",
+      "state": "fresh",
+      "request": {
+        "amount": "0.000001",
+        "from": "EUR",
+        "to": "USD"
+      },
+      "status": 200,
+      "response": {
+        "amount": "0.000001",
+        "from": "EUR",
+        "to": "USD",
+        "rate": "1.0704",
+        "result": "0.00",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "one rounding from the exact value, just under half a cent",
+      "state": "fresh",
+      "request": {
+        "amount": "0.004671",
+        "from": "EUR",
+        "to": "USD"
+      },
+      "status": 200,
+      "response": {
+        "amount": "0.004671",
+        "from": "EUR",
+        "to": "USD",
+        "rate": "1.0704",
+        "result": "0.00",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "one rounding from the exact value, just under one cent",
+      "state": "fresh",
+      "request": {
+        "amount": "0.014013",
+        "from": "EUR",
+        "to": "USD"
+      },
+      "status": 200,
+      "response": {
+        "amount": "0.014013",
+        "from": "EUR",
+        "to": "USD",
+        "rate": "1.0704",
+        "result": "0.01",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "amount as a JSON number",
+      "state": "fresh",
+      "request": {
+        "amount": 12.5,
+        "from": "EUR",
+        "to": "USD"
+      },
+      "status": 200,
+      "response": {
+        "amount": "12.5",
+        "from": "EUR",
+        "to": "USD",
+        "rate": "1.0704",
+        "result": "13.38",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "empty amount",
+      "state": "fresh",
+      "request": {
+        "amount": "",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Enter an amount"
+        }
+      }
+    },
+    {
+      "name": "blank amount",
+      "state": "fresh",
+      "request": {
+        "amount": "   ",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Enter an amount"
+        }
+      }
+    },
+    {
+      "name": "negative amount",
+      "state": "fresh",
+      "request": {
+        "amount": "-5",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Amount cannot be negative"
+        }
+      }
+    },
+    {
+      "name": "plus sign",
+      "state": "fresh",
+      "request": {
+        "amount": "+5",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Enter a plain number such as 250 or 12.5"
+        }
+      }
+    },
+    {
+      "name": "exponent",
+      "state": "fresh",
+      "request": {
+        "amount": "1e3",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Enter a plain number such as 250 or 12.5"
+        }
+      }
+    },
+    {
+      "name": "thousands separator",
+      "state": "fresh",
+      "request": {
+        "amount": "1,000",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Enter a plain number such as 250 or 12.5"
+        }
+      }
+    },
+    {
+      "name": "space inside the number",
+      "state": "fresh",
+      "request": {
+        "amount": "12 34",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Enter a plain number such as 250 or 12.5"
+        }
+      }
+    },
+    {
+      "name": "decimal point alone",
+      "state": "fresh",
+      "request": {
+        "amount": ".",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Enter a plain number such as 250 or 12.5"
+        }
+      }
+    },
+    {
+      "name": "not a number",
+      "state": "fresh",
+      "request": {
+        "amount": "abc",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Enter a plain number such as 250 or 12.5"
+        }
+      }
+    },
+    {
+      "name": "fraction token",
+      "state": "fresh",
+      "request": {
+        "amount": "1/2",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Enter a plain number such as 250 or 12.5"
+        }
+      }
+    },
+    {
+      "name": "sixteen integer digits",
+      "state": "fresh",
+      "request": {
+        "amount": "1234567890123456",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Use at most 15 digits before the decimal point"
+        }
+      }
+    },
+    {
+      "name": "seven decimals",
+      "state": "fresh",
+      "request": {
+        "amount": "0.1234567",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Use at most 6 decimal places"
+        }
+      }
+    },
+    {
+      "name": "missing amount",
+      "state": "fresh",
+      "request": {
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "Field \"amount\" is required"
+        }
+      }
+    },
+    {
+      "name": "missing from",
+      "state": "fresh",
+      "request": {
+        "amount": "1",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "Field \"from\" is required"
+        }
+      }
+    },
+    {
+      "name": "missing to",
+      "state": "fresh",
+      "request": {
+        "amount": "1",
+        "from": "USD"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "Field \"to\" is required"
+        }
+      }
+    },
+    {
+      "name": "unknown field",
+      "state": "fresh",
+      "request": {
+        "amount": "1",
+        "from": "USD",
+        "to": "EUR",
+        "extra": 1
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "Unknown field \"extra\""
+        }
+      }
+    },
+    {
+      "name": "amount of the wrong type",
+      "state": "fresh",
+      "request": {
+        "amount": true,
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "A number must be a string or a JSON number"
+        }
+      }
+    },
+    {
+      "name": "currency of the wrong type",
+      "state": "fresh",
+      "request": {
+        "amount": "1",
+        "from": 5,
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "Field \"from\" has the wrong type"
+        }
+      }
+    },
+    {
+      "name": "unknown source currency",
+      "state": "fresh",
+      "request": {
+        "amount": "1",
+        "from": "XYZ",
+        "to": "EUR"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "UNSUPPORTED_CURRENCY",
+          "message": "XYZ is not a supported currency"
+        }
+      }
+    },
+    {
+      "name": "unknown target currency",
+      "state": "fresh",
+      "request": {
+        "amount": "1",
+        "from": "USD",
+        "to": "abc"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "UNSUPPORTED_CURRENCY",
+          "message": "ABC is not a supported currency"
+        }
+      }
+    },
+    {
+      "name": "malformed currency code",
+      "state": "fresh",
+      "request": {
+        "amount": "1",
+        "from": "US",
+        "to": "EUR"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "UNSUPPORTED_CURRENCY",
+          "message": "Currency code must be three letters"
+        }
+      }
+    },
+    {
+      "name": "usd to eur from the stale cache",
+      "state": "stale",
+      "request": {
+        "amount": "250",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 200,
+      "response": {
+        "amount": "250",
+        "from": "USD",
+        "to": "EUR",
+        "rate": "0.93423",
+        "result": "233.56",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": true,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "cross rate from the stale cache",
+      "state": "stale",
+      "request": {
+        "amount": "100",
+        "from": "USD",
+        "to": "JPY"
+      },
+      "status": 200,
+      "response": {
+        "amount": "100",
+        "from": "USD",
+        "to": "JPY",
+        "rate": "162.014",
+        "result": "16201",
+        "rateDate": "2026-12-16",
+        "fetchedAt": "2026-12-17T09:14:03Z",
+        "stale": true,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "unknown currency is still reported from the stale cache",
+      "state": "stale",
+      "request": {
+        "amount": "1",
+        "from": "XYZ",
+        "to": "EUR"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "UNSUPPORTED_CURRENCY",
+          "message": "XYZ is not a supported currency"
+        }
+      }
+    },
+    {
+      "name": "no rates",
+      "state": "unavailable",
+      "request": {
+        "amount": "250",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 503,
+      "response": {
+        "error": {
+          "code": "RATES_UNAVAILABLE",
+          "message": "Exchange rates are unavailable right now. Try again."
+        }
+      }
+    },
+    {
+      "name": "a bad amount is still reported without rates",
+      "state": "unavailable",
+      "request": {
+        "amount": "-5",
+        "from": "USD",
+        "to": "EUR"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_AMOUNT",
+          "message": "Amount cannot be negative"
+        }
+      }
+    },
+    {
+      "name": "a malformed code is still reported without rates",
+      "state": "unavailable",
+      "request": {
+        "amount": "1",
+        "from": "US",
+        "to": "EUR"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "UNSUPPORTED_CURRENCY",
+          "message": "Currency code must be three letters"
+        }
+      }
+    }
+  ]
+}

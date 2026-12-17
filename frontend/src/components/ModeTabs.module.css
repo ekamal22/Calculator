@@ -27,3 +27,10 @@
   background: var(--color-key-accent-bg);
   color: var(--color-key-accent-text);
 }
+
+@media (max-width: 479px) {
+  .tab {
+    flex: 1;
+    padding-inline: var(--space-1);
+  }
+}

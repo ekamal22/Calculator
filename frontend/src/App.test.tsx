@@ -5,9 +5,37 @@ import type { ComponentType } from 'react';
 import App from './App';
 import { modes, type ModeDefinition } from './modes/registry';
 import type { ModeProps } from './modes/types';
-import { expectNoAxeViolations, response, servicesWith } from './test/render';
+import { expectNoAxeViolations, fakeServices, response, servicesWith } from './test/render';
+import type { ConvertResponse, CurrenciesResponse } from './api/currency';
 
 const services = servicesWith(() => Promise.resolve(response('1', '1')));
+
+/** Services for all three real modes, with a fixed currency list and a fixed conversion. */
+const currencyList: CurrenciesResponse = {
+  currencies: [
+    { code: 'EUR', name: 'Euro' },
+    { code: 'USD', name: 'United States Dollar' },
+  ],
+  rateDate: '2026-12-16',
+  stale: false,
+  source: 'European Central Bank via Frankfurter',
+};
+const allModes = fakeServices({
+  scientific: { evaluate: () => Promise.resolve(response('1', '1')) },
+  currency: {
+    currencies: () => Promise.resolve(currencyList),
+    convert: (request) =>
+      Promise.resolve<ConvertResponse>({
+        ...request,
+        rate: '0.93423',
+        result: '233.56',
+        rateDate: '2026-12-16',
+        fetchedAt: '2026-12-17T09:14:03Z',
+        stale: false,
+        source: currencyList.source,
+      }),
+  },
+});
 
 function Fake({ label }: { label: string }): ComponentType<ModeProps> {
   return function FakeMode({ active }: ModeProps) {
@@ -55,6 +83,65 @@ describe('App with the real registry', () => {
     );
     await user.click(screen.getByRole('tab', { name: 'Scientific' }));
     expect(expression).toHaveValue('2');
+  });
+
+  it('registers Simple, Scientific and Currency, in that order, each reachable by its hash', async () => {
+    expect(modes.map((mode) => [mode.id, mode.label])).toEqual([
+      ['simple', 'Simple'],
+      ['scientific', 'Scientific'],
+      ['currency', 'Currency'],
+    ]);
+    window.location.hash = '#currency';
+    render(<App services={allModes} />);
+    expect(await screen.findByRole('textbox', { name: 'Amount' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Currency' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Simple',
+      'Scientific',
+      'Currency',
+    ]);
+  });
+
+  it('keeps the state of all three modes while switching between them', async () => {
+    render(<App services={allModes} />);
+    const user = userEvent.setup();
+    await screen.findByRole('group', { name: 'Simple calculator keys' });
+    await user.click(screen.getByRole('button', { name: '7' }));
+
+    await user.click(screen.getByRole('tab', { name: 'Scientific' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Expression' }), '2');
+
+    await user.click(screen.getByRole('tab', { name: 'Currency' }));
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'From' })).toBeEnabled();
+    });
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '250{Enter}');
+    expect(await screen.findByText('233.56 EUR')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Simple' }));
+    expect(screen.getByRole('status', { name: 'Simple calculator display' })).toHaveTextContent(
+      '7',
+    );
+    await user.click(screen.getByRole('tab', { name: 'Scientific' }));
+    expect(screen.getByRole('textbox', { name: 'Expression' })).toHaveValue('2');
+    await user.click(screen.getByRole('tab', { name: 'Currency' }));
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveValue('250');
+    expect(screen.getByText('233.56 EUR')).toBeInTheDocument();
+  });
+
+  it('has no axe violations on any of the three modes', async () => {
+    const { container } = render(<App services={allModes} />);
+    await screen.findByRole('group', { name: 'Simple calculator keys' });
+    await expectNoAxeViolations(container);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: 'Scientific' }));
+    await screen.findByRole('textbox', { name: 'Expression' });
+    await expectNoAxeViolations(container);
+    await user.click(screen.getByRole('tab', { name: 'Currency' }));
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'From' })).toBeEnabled();
+    });
+    await expectNoAxeViolations(container);
   });
 
   it('has no axe violations', async () => {

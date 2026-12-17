@@ -1,0 +1,218 @@
+name: Calculator verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Native tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Preserve source line endings
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Go formatting and static analysis
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          unformatted="$(gofmt -l .)"
+          if [[ -n "$unformatted" ]]; then printf '%s\n' "$unformatted"; exit 1; fi
+          go vet ./...
+      - name: Go tests and coverage
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          go test ./... -coverprofile=coverage.out
+          go tool cover -func=coverage.out | tee coverage-summary.txt
+          go tool cover -html=coverage.out -o coverage.html
+      - name: Race and fuzz tests
+        if: runner.os == 'Linux'
+        working-directory: backend
+        run: |
+          go test -race ./...
+          go test -race ./internal/currency -count=30
+          go test ./internal/expr -run '^$' -fuzz '^FuzzEvaluate$' -fuzztime=30s
+          go test ./internal/currency -run '^$' -fuzz '^FuzzParseAmount$' -fuzztime=30s
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Frontend quality gates
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run format
+          npm run test:coverage
+          npm run build
+      - name: Native provider outage suite
+        run: |
+          mkdir -p backend/bin
+          binary=server
+          if [[ "$RUNNER_OS" == Windows ]]; then binary=server.exe; fi
+          (cd backend && go build -o "bin/$binary" ./cmd/server)
+          python tests/verification/run_outage_suite.py "backend/bin/$binary"
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.os }}
+          path: |
+            backend/coverage.out
+            backend/coverage.html
+            backend/coverage-summary.txt
+            frontend/coverage/
+          if-no-files-found: warn
+
+  docker:
+    name: Docker, HTTP and browser verification
+    # Playwright 1.55 supports Ubuntu 24.04, not the current ubuntu-latest image.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build production image
+        run: docker build -t calculator:ci .
+      - name: Install browser test tools
+        run: |
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+      - name: Deterministic HTTP and browser smoke tests
+        run: |
+          set -euo pipefail
+          mkdir -p verification-output
+          python tests/verification/fake_provider.py --port 18090 >verification-output/provider.log 2>&1 &
+          provider=$!
+          trap 'docker rm -f calc-ci >/dev/null 2>&1 || true; kill "$provider" 2>/dev/null || true; wait "$provider" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:18090/__stats >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18090/__stats
+          docker run -d --name calc-ci --add-host=host.docker.internal:host-gateway -p 127.0.0.1:18080:8080 \
+            -e RATES_BASE_URL=http://host.docker.internal:18090 calculator:ci
+          for attempt in {1..90}; do
+            if [[ "$(docker inspect --format '{{.State.Health.Status}}' calc-ci)" == healthy ]]; then break; fi
+            sleep 1
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' calc-ci)" = healthy
+          test "$(docker inspect --format '{{.Config.User}}' calc-ci)" = nonroot:nonroot
+          base=http://127.0.0.1:18080
+          curl -fsS "$base/" >/dev/null
+          python tests/verification/prd_rows.py "$base" | tee verification-output/scientific.txt
+          python tests/verification/operations_rows.py "$base" | tee verification-output/simple-api.txt
+          python tests/verification/currency_rows.py "$base" | tee verification-output/currency.txt
+          python tests/verification/browser_smoke.py "$base" verification-output/screenshots | tee verification-output/browser.txt
+      - name: Docker outage and recovery
+        run: |
+          set -euo pipefail
+          mkdir -p verification-output
+          python tests/verification/fake_provider.py --port 18090 >verification-output/outage-provider.log 2>&1 &
+          provider=$!
+          trap 'docker rm -f calc-outage >/dev/null 2>&1 || true; kill "$provider" 2>/dev/null || true; wait "$provider" 2>/dev/null || true' EXIT
+          control=http://127.0.0.1:18090
+          base=http://127.0.0.1:18080
+          for attempt in {1..30}; do
+            if curl -fsS "$control/__stats" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$control/__stats"
+          start_app() {
+            docker run -d --name calc-outage --add-host=host.docker.internal:host-gateway -p 127.0.0.1:18080:8080 \
+              -e RATES_BASE_URL=http://host.docker.internal:18090 -e RATES_TTL=6s \
+              -e RATES_BACKOFF=2s -e RATES_MAX_STALE=10m -e RATES_TIMEOUT=3s calculator:ci
+            for attempt in {1..30}; do
+              if curl -fsS "$base/api/v1/health" >/dev/null; then break; fi
+              sleep 1
+            done
+            curl -fsS "$base/api/v1/health"
+            sleep 1
+          }
+          start_app
+          python tests/verification/currency_outage_check.py "$base" "$control" --ttl 6 --backoff 2 | tee verification-output/outage-warm.txt
+          docker rm -f calc-outage
+          curl -fsS "$control/__mode?m=down"
+          start_app
+          python tests/verification/currency_outage_check.py "$base" "$control" --ttl 6 --backoff 2 --cold | tee verification-output/outage-cold.txt
+      - name: Unreachable provider keeps application healthy
+        run: |
+          set -euo pipefail
+          trap 'docker logs calc-offline || true; docker rm -f calc-offline >/dev/null 2>&1 || true' EXIT
+          docker run -d --name calc-offline -p 127.0.0.1:18080:8080 -e RATES_BASE_URL=http://127.0.0.1:1 calculator:ci
+          base=http://127.0.0.1:18080
+          for attempt in {1..90}; do
+            if [[ "$(docker inspect --format '{{.State.Health.Status}}' calc-offline)" == healthy ]]; then break; fi
+            sleep 1
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' calc-offline)" = healthy
+          for endpoint in currencies convert; do
+            if [[ "$endpoint" == currencies ]]; then
+              code=$(curl -sS -o verification-output/offline-currencies.json -w '%{http_code}' "$base/api/v1/currencies")
+            else
+              code=$(curl -sS -o verification-output/offline-convert.json -w '%{http_code}' -H 'Content-Type: application/json' -d '{"amount":"250","from":"USD","to":"EUR"}' "$base/api/v1/convert")
+            fi
+            test "$code" = 503
+          done
+          curl -fsS "$base/api/v1/health"
+          test "$(docker inspect --format '{{.State.Health.Status}}' calc-offline)" = healthy
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-and-browser-verification
+          path: verification-output/
+          if-no-files-found: warn
+
+  live-provider:
+    name: Live Frankfurter connectivity
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify with the real provider
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -t calculator:live .
+          trap 'docker logs calc-live || true; docker rm -f calc-live >/dev/null 2>&1 || true' EXIT
+          docker run -d --name calc-live -p 127.0.0.1:18080:8080 calculator:live
+          for attempt in {1..90}; do
+            if [[ "$(docker inspect --format '{{.State.Health.Status}}' calc-live)" == healthy ]]; then break; fi
+            sleep 1
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' calc-live)" = healthy
+          python tests/verification/currency_rows.py http://127.0.0.1:18080

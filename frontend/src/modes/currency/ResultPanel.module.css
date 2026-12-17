@@ -1,0 +1,61 @@
+.panel {
+  display: grid;
+  gap: var(--space-1);
+  /* Tall enough for a full result, so one appearing does not move what is below. */
+  min-height: 9rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-display-bg);
+  text-align: right;
+}
+
+.panel[data-updating='true'] .amount,
+.panel[data-updating='true'] .result,
+.panel[data-updating='true'] .rate {
+  opacity: 0.6;
+}
+
+.amount {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.result {
+  font-size: var(--text-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.result[data-size='long'] {
+  font-size: var(--text-xl);
+}
+
+.result[data-size='longer'] {
+  font-size: var(--text-lg);
+}
+
+.rate {
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.dates {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.empty {
+  align-self: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  text-align: center;
+}
+
+.panel:has(.empty) {
+  align-content: center;
+}

@@ -4,18 +4,19 @@ A full-stack calculator with three modes in one app: **Simple**, **Scientific**
 and **Currency**. A React and TypeScript frontend calls a Go REST service that
 performs every calculation.
 
-> **Project status: M1 is complete.** The shared foundation and Scientific mode
-> are implemented and verified. Simple mode is implemented, with final
-> verification pending. Currency mode remains planned. See [PRD.md](PRD.md)
-> and [ARCHITECTURE.md](ARCHITECTURE.md) for the requirements and architecture.
+> **Project status:** All three modes are implemented and integrated. Combined
+> automated verification passed on the [verified application baseline](https://github.com/ekamal22/Calculator/actions/runs/50014085583).
+> Physical touch-device testing, actual screen-reader testing and personal
+> acceptance remain pending. See [PRD.md](PRD.md) and
+> [ARCHITECTURE.md](ARCHITECTURE.md) for requirements and architecture.
 
 The application is delivered in three milestones, in this order:
 
 | Milestone | Content | Status |
 |---|---|---|
 | M1 | Shared foundation and **Scientific mode** (`evaluate` and `health` endpoints, Docker) | Implemented and verified |
-| M2 | **Simple mode** (`operations` endpoint) | Implemented; final verification pending |
-| M3 | **Currency mode** (`currencies` and `convert` endpoints) and final integration | Planned |
+| M2 | **Simple mode** (`operations` endpoint) | Implemented; combined automated verification passed |
+| M3 | **Currency mode** (`currencies` and `convert` endpoints) and final integration | Implemented; combined automated verification passed |
 
 ## Features
 
@@ -38,7 +39,7 @@ square root, square, reciprocal and sign toggle, with clear, clear-entry and
 backspace. Full keyboard support. `1 ÷ 3 × 3 =` shows `1`: the service keeps
 exact values between key presses even though the display is rounded.
 
-**Currency mode (planned, M3).** Convert between about 30 currencies using European Central
+**Currency mode.** Convert between about 30 currencies using European Central
 Bank reference rates served through the [Frankfurter](https://frankfurter.dev)
 API. These are daily reference rates, published once per working day, not
 real-time market prices. The result shows the unit rate, the date the rates were
@@ -47,8 +48,8 @@ one click, and the last known rates keep working, clearly flagged as stale, if t
 provider is briefly unreachable.
 
 **Across the app.** Responsive from 320 px phones to desktops, light and dark
-themes that follow the system, keyboard and screen-reader support in every
-mode. Scientific mode has all of this today.
+themes that follow the system, keyboard operation and screen-reader semantics
+in every mode. Actual screen-reader use remains unverified.
 
 ## Technology
 
@@ -66,7 +67,7 @@ mode. Scientific mode has all of this today.
 - Go 1.27 or later
 - Node.js 24 or later and npm 11 or later
 - Docker (optional)
-- Internet access for installing frontend dependencies (and, from M3, for Currency mode)
+- Internet access for installing frontend dependencies (and for Currency mode)
 
 ## Quick start
 
@@ -111,13 +112,14 @@ Environment variables, all optional:
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` | M1 |
 | `LOG_FORMAT` | `text` | `text` or `json` | M1 |
 | `SHUTDOWN_TIMEOUT` | `10s` | Grace period when stopping | M1 |
-| `RATES_BASE_URL` | `https://api.frankfurter.dev` | Exchange-rate provider | M3 (planned) |
-| `RATES_TTL` | `1h` | How long fetched rates are considered fresh | M3 (planned) |
-| `RATES_MAX_STALE` | `168h` | Longest a stale snapshot may be served after refresh failures | M3 (planned) |
-| `RATES_TIMEOUT` | `5s` | Timeout per provider call | M3 (planned) |
-| `RATES_BACKOFF` | `30s` | After a failed refresh, how long the provider is left alone (stale rates are served meanwhile) | M3 (planned) |
+| `RATES_BASE_URL` | `https://api.frankfurter.dev` | Exchange-rate provider | M3 |
+| `RATES_TTL` | `1h` | How long fetched rates are considered fresh | M3 |
+| `RATES_MAX_STALE` | `168h` | Longest a stale snapshot may be served after refresh failures | M3 |
+| `RATES_TIMEOUT` | `5s` | Timeout per provider call | M3 |
+| `RATES_BACKOFF` | `30s` | After a failed refresh, how long the provider is left alone (stale rates are served meanwhile) | M3 |
 
-The `RATES_*` variables belong to Currency mode and have no effect before M3.
+The `RATES_*` variables belong to Currency mode. An invalid value stops the server at
+startup with a message that names the variable.
 PowerShell example: `$env:PORT = "9090"; go run ./cmd/server`. With a custom
 port the Vite proxy in `frontend/vite.config.ts` must point at it.
 
@@ -181,14 +183,17 @@ replaces a computed result, while operators carry its exact value forward.
 Keys are processed in order during requests. Tab reaches every button;
 Enter and Space activate the focused button.
 
-### Currency mode (planned, M3)
+### Currency mode
 
-Not in the current build. The intended behaviour: enter an amount, pick the two
-currencies and the result updates as you type. The footer states the data
-source. The result always shows the amount and currencies it was calculated for,
-never an earlier result under new labels. If rates cannot be refreshed, the last
-known rates are shown with a "stale" notice, their publication date and the time
-they were last retrieved.
+Enter an amount, pick the two currencies and the result updates about 300 ms after
+you stop typing; changing a currency, pressing Swap, Enter or Retry converts at once.
+The footer states the data source. The result always shows the amount and currencies
+it was calculated for, never an earlier result under new labels: while a newer answer
+is on its way the previous result stays, marked as updating. If rates cannot be
+refreshed, the last known rates are shown with a "stale" notice, their publication
+date and the time they were last retrieved, and a Retry button. If there are no usable
+rates at all, an error with Retry is shown. The last pair is remembered in the browser
+(default USD to EUR). The mode makes no request while its tab is hidden.
 
 An amount is plain unsigned decimal text: 1 to 15 digits before the decimal point
 and at most 6 after it (`250`, `250.`, `12.5`, `.5`). Surrounding spaces are
@@ -210,10 +215,10 @@ status mapping are in [ARCHITECTURE.md, section 6](ARCHITECTURE.md#6-api-contrac
 | `GET /health` | Liveness | Implemented (M1) |
 | `POST /evaluate` | Evaluate an expression | Implemented (M1) |
 | `POST /operations` | One named operation on numbers | Implemented (M2) |
-| `GET /currencies` | Supported currencies | Planned (M3) |
-| `POST /convert` | Convert an amount | Planned (M3) |
+| `GET /currencies` | Supported currencies | Implemented (M3) |
+| `POST /convert` | Convert an amount | Implemented (M3) |
 
-Until their milestones land, the planned endpoints answer `404 NOT_FOUND`.
+`POST /operations` is not built yet and answers `404 NOT_FOUND`.
 
 ### Numbers and precision
 
@@ -278,9 +283,7 @@ Supported operations: `add`, `subtract`, `multiply`, `divide`, `power` (two
 operands), `sqrt` and `negate` (one), and `percent` (one operand `x` gives
 x / 100; two operands `[base, x]` give x percent of base).
 
-### Currencies and conversion (M3, planned)
-
-Not in the current build; this is the planned contract.
+### Currencies and conversion (M3)
 
 ```bash
 curl -s http://localhost:8080/api/v1/currencies
@@ -309,7 +312,16 @@ curl -s -X POST http://localhost:8080/api/v1/convert \
 differ (over a weekend `rateDate` is the previous working day). `rate` is the
 unit rate to 6 significant digits and `result` is in the target currency's minor
 units. There is no `exact` field: a conversion result is never fed into another
-calculation. Rate values above are illustrative, not real quotes.
+calculation. The example is a real run (rates published 2026-12-16, retrieved
+2026-12-17); other values change daily. `GET /currencies` returns the supported
+currencies sorted by code, with the same `rateDate`, `stale` and `source` fields.
+
+When no usable rates exist the service answers `503` with
+`{"error":{"code":"RATES_UNAVAILABLE","message":"Exchange rates are unavailable right now. Try again."}}`.
+When the provider is down but a snapshot younger than `RATES_MAX_STALE` exists, the
+conversion is served with `"stale": true` and the original `rateDate` and `fetchedAt`.
+A malformed amount is `400 INVALID_AMOUNT` and an unknown or malformed currency code is
+`422 UNSUPPORTED_CURRENCY`; both are reported before the provider is consulted.
 
 ### Errors
 
@@ -370,7 +382,7 @@ A fuzz test asserts that no input makes the expression engine panic or hang:
 
 See also [ARCHITECTURE.md section 8](ARCHITECTURE.md#8-testing-architecture).
 
-### Verified results for M1
+### Historical M1 verification (before integration)
 
 Measured on 2026-12-17 (Windows 11, Go 1.27.5, Node 24, Docker 29):
 
@@ -385,20 +397,95 @@ Measured on 2026-12-17 (Windows 11, Go 1.27.5, Node 24, Docker 29):
 | Docker | the image builds (17.7 MB), runs as a non-root user and reports healthy |
 | PRD sections 8.2 to 8.4 | every row checked over HTTP against the running image: 0 failures |
 
-Coverage reports are generated by the commands above and are not committed
-(`backend/coverage.*` and `frontend/coverage/` are git-ignored). The final
-reports are stored in `coverage/` at M3. Coverage numbers are never quoted
-without a run behind them.
+Coverage reports are generated by the commands above and are not committed.
+Final combined reports are downloadable artifacts of the CI run for the
+reviewed commit. Coverage numbers are never quoted without a run behind them.
+
+### Historical Currency verification (before integration)
+
+Measured on 2026-12-17 on the Currency branch (Windows 11, Go 1.27.5, Node 24, Docker 29),
+before integration with Simple mode. These are historical measurements,
+not final combined results.
+
+| Check | Result |
+|---|---|
+| `go test ./... -cover` | 8 packages pass. Statement coverage: `currency` 97.5%, `httpapi` 94.4%, `calc` 96.5%, `expr` 96.2%, `cmd/server` 81.2%, `config` 100%, `apperr` 100% |
+| `go test -race` (Linux container) | pass; the cache tests also repeated 30 times |
+| Fuzzing | `FuzzEvaluate` 30 s (4.2 million executions) and `FuzzParseAmount` 30 s (1.7 million), no failure |
+| `npm test` | 19 files, 485 tests pass. Statements 97.67%, branches 93.84%, functions 98.26%, lines 99.42% |
+| `gofmt`, `go vet`, `npm run lint`, `typecheck`, `format`, `build` | clean. Currency chunk 9.65 kB (3.71 kB gzip), index chunk 226.03 kB (71.16 kB gzip) |
+| Real provider | 30 currencies dated 2026-12-16 through the real backend and from inside the container; 250 USD to EUR is `233.56`, matching an independent exact calculation (233.5575...) from the same payload |
+| Provider outage (fake provider, locally and in Docker) | fresh within the TTL; stale with the original fetch time after expiry; no provider call during the back-off; bad and empty payloads keep the previous snapshot; recovery after the back-off; cold start gives 503; 40 concurrent requests on an expired cache make exactly one upstream request |
+| Unreachable provider in Docker | `convert` and `currencies` answer 503, `GET /health` answers 200 and the container is healthy |
+| PRD 8.2 to 8.4 and 8.7 over HTTP | 131 and 35 checks, 0 failures |
+| Docker | the image builds (17.9 MB), runs as a non-root user and reports healthy |
+| Browser | 320, 768 and 1280 px in both colour schemes; keyboard order amount, From, Swap, To; no horizontal overflow at 320 px; a 26-character result wraps instead of clipping |
+
+### Integrated verification results
+
+Measured on 2026-12-17 in [CI run 50014085583](https://github.com/ekamal22/Calculator/actions/runs/50014085583)
+at commit [`e536e05`](https://github.com/ekamal22/Calculator/commit/e536e05d1c7673176c8524714350cfde3fe4e386).
+All four jobs passed. This is the verified application baseline for the
+subsequent documentation-only revision; the later revision has its own CI run.
+
+| Check | Result |
+|---|---|
+| Native tests on Ubuntu and Windows | Both pass; identical coverage results |
+| Backend statement coverage | 95.8% overall; `calc` 96.7%, `expr` 96.2%, `currency` 97.5%, `httpapi` 94.8%, `config` 100%, `apperr` 100%, `cmd/server` 81.2% |
+| Frontend tests | 585 of 585 pass across 22 files |
+| Frontend coverage | Statements 96.82%, branches 92.83%, functions 99%, lines 99.23% |
+| Quality gates | Go formatting, vet, Linux race tests, frontend lint, type check, formatting and production build pass |
+| Fuzzing (Linux) | 2,034,853 combined executions across two 30-second runs, no failures |
+| Production Docker | Build, non-root runtime and health checks pass |
+| HTTP acceptance | Scientific, Simple and Currency suites pass with zero failures |
+| Provider resilience | Native and Docker outage/recovery tests pass; 40 concurrent expired-cache requests trigger one upstream refresh |
+| Live provider | Frankfurter connectivity and currency acceptance pass |
+| Chromium smoke tests | All three modes at 320, 768 and 1280 px, light and dark: 18 mode/viewport/theme combinations pass, no horizontal overflow |
+
+All N-12 coverage targets are met: each specified backend package exceeds
+90% and overall frontend statements exceed 85%.
+
+Downloadable evidence from this run:
+
+- [Ubuntu coverage](https://github.com/ekamal22/Calculator/actions/runs/50014085583/artifacts/17097028903)
+- [Windows coverage](https://github.com/ekamal22/Calculator/actions/runs/50014085583/artifacts/17096228577)
+- [Docker, HTTP and browser verification (18 screenshots)](https://github.com/ekamal22/Calculator/actions/runs/50014085583/artifacts/17097955281)
+
+GitHub may require sign-in to download artifacts. These archives are retained
+until 2027-03-17; the latest [CI workflow](https://github.com/ekamal22/Calculator/actions/workflows/ci.yml)
+also provides reports for subsequent runs.
+
+## Continuous integration
+
+[Calculator verification](https://github.com/ekamal22/Calculator/actions/workflows/ci.yml)
+runs on pushes to `main`, pull requests and manual dispatch. It checks the Go
+and frontend suites on Linux and Windows, generates coverage reports, runs the
+race detector and fuzz tests on Linux, builds the production Docker image,
+and checks the HTTP acceptance rows, simulated provider outages and a Chromium
+browser smoke test. Live Frankfurter connectivity is a separate job so a
+provider or network failure is distinguishable from deterministic test failures.
+
+Open a run for the commit being reviewed and download its coverage and
+verification artifacts. These include HTML coverage, Go profiles, frontend
+coverage summaries, HTTP logs and screenshots at 320, 768 and 1280 pixels in
+both colour schemes. The integrated results above are tied to their tested
+commit. Automated browser smoke tests do not replace personal visual
+acceptance or testing with a physical touch device or screen reader.
+
+To reproduce the HTTP checks locally, start the application and run the scripts
+in `tests/verification/` against its base URL. The outage runner takes a built
+server binary, starts its own fake provider and cleans up its processes.
 
 ## Project structure
 
 ```
 backend/    Go service: apperr, calc, expr, httpapi, config, cmd/server
-            (currency arrives with M3)
+            (currency: rate provider, cache, conversion)
 frontend/   React app: api, components, lib, styles, modes
-            (scientific and simple; currency with M3)
+            (simple, scientific and currency)
 contract/   Request and response fixtures shared by backend and frontend tests
-coverage/   Final coverage reports from real test runs (added at M3)
+tests/verification/   HTTP, outage and browser verification scripts
+.github/workflows/   Continuous integration; coverage and evidence artifacts
 ```
 
 Modes are independent modules attached through a few registration points; the
@@ -425,7 +512,7 @@ layout and the extension points are in
   (`operations`).
 - **No backend dependencies.** Go's standard library covers routing, JSON,
   logging and testing.
-- **Resilient currency data (planned for M3).** One upstream call fetches every rate; the
+- **Resilient currency data.** One upstream call fetches every rate; the
   service caches it for an hour, merges concurrent refreshes, and serves
   clearly marked stale data for up to seven days if the provider fails. Provider
   availability is separate from application health: `GET /health` never calls the
@@ -466,8 +553,15 @@ Every decision with its alternatives is in the
 - Accessibility was checked with axe-core, the browser accessibility tree and
   keyboard runs. It has not been tried with a real screen reader or on a
   physical touch device.
-- Currency mode (planned): exchange rates will be daily reference rates for
-  about 30 currencies, not real-time or tradable quotes.
+- Currency mode: exchange rates are the European Central Bank's daily reference
+  rates for about 30 currencies, published once per working day. They are not
+  real-time or tradable quotes, and over a weekend the rate date is the previous
+  working day.
+- Currency mode: a result is rounded to the currency's minor units, so an amount
+  worth less than one minor unit shows as `0.00` or `0.01`; the unit rate to 6
+  significant digits carries the precision.
+- Currency mode: the rate cache lives in one process, so several instances would
+  each keep their own.
 - No authentication or rate limiting; add both before any public deployment.
 - English only, with `.` as the decimal separator.
 

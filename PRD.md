@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Document status | M1 implemented and verified; M2 implemented, final verification pending; M3 planned |
+| Document status | All three modes implemented and integrated; automated verification passed; acceptance pending |
 | Date | 2026-12-17 |
 | Related documents | [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
 
@@ -20,8 +20,8 @@ Delivery is split into three milestones, in this order:
 | Milestone | Content | Status |
 |---|---|---|
 | **M1** | Shared application foundation and **Scientific mode** | Implemented and verified |
-| **M2** | **Simple mode** | Implemented; final verification pending |
-| **M3** | **Currency mode** and final integration | Planned |
+| **M2** | **Simple mode** | Implemented; combined automated verification passed |
+| **M3** | **Currency mode** and final integration | Implemented; combined automated verification passed |
 
 Every requirement below carries its milestone. Statements in this document
 describe the finished product; the implementation status tables in the README
@@ -74,6 +74,8 @@ three integrated modes:
 - Input validation, edge-case handling and a uniform error format.
 - Server-side caching of exchange rates with stale fallback.
 - Unit tests for both layers and coverage reports.
+- Continuous integration for combined verification on Linux and Windows, with
+  downloadable coverage and verification evidence.
 - Documentation (README, architecture, this PRD) kept in sync with the code.
 - Docker deployment as a single container (desirable, optional for the
   assessment).
@@ -92,7 +94,6 @@ three integrated modes:
 | Internationalisation and localised number formats | English UI, `.` as decimal separator, in all modes. |
 | Rate limiting and API authentication | Single-purpose demo service; noted as a limitation. |
 | Hosting or deployment to a cloud provider | Docker support only. |
-| Continuous integration configuration | Commands are documented so any CI can run them. |
 
 ### 3.3 Non-goals
 
@@ -294,23 +295,33 @@ four-column card uses the shared components and tokens with a 28rem maximum widt
 +-----------------------------+
 ```
 
-### 6.4 Currency mode layout (planned, M3)
+### 6.4 Currency mode layout (M3)
+
+From 480 px upward the two currency selects sit side by side with the Swap button
+between them; below 480 px they stack with Swap centred between them.
 
 ```
-+-----------------------------------------------+
-| Amount  [ 250.00          ]                   |
-| From    [ USD - US Dollar v ]  [ swap ]       |
-| To      [ EUR - Euro      v ]                 |
-|                                               |
-|   250 USD =                                   |
-|   233.55 EUR                                  |
-|   1 USD = 0.9342 EUR                          |
-|   Rates of 2026-12-16 (European Central Bank) |
-|   [stale notice or error with Retry]          |
-+-----------------------------------------------+
-| Rates: European Central Bank via Frankfurter  |
-+-----------------------------------------------+
++-------------------------------------------------------+
+| Amount                                                |
+| [ 250                                  ]              |
+| From                           To                     |
+| [ USD - US Dollar v ]  [Swap]  [ EUR - Euro        v ]|
+|                                                       |
+|                                          250 USD =    |
+|                                       233.56 EUR      |
+|                                  1 USD = 0.93423 EUR  |
+|   ECB reference rates published 2026-12-16.           |
+|   Last retrieved 2026-12-17 09:14 UTC.                |
+|   [stale notice, or error, with Retry]                |
++-------------------------------------------------------+
+| Rates: European Central Bank daily reference rates    |
+| via Frankfurter. Not real-time or tradable quotes.    |
++-------------------------------------------------------+
 ```
+
+The result panel is drawn only from the response, so it always carries the amount and
+currencies it was calculated for. While a newer answer is awaited it stays, dimmed and
+marked as updating.
 
 ### 6.5 Interaction states
 
@@ -600,8 +611,34 @@ what exists, and the checks below pass.
   after a prior success) while `GET /health` stays 200 and the container stays
   healthy. Provider availability and application health are checked separately.
 - Full regression of all three modes and all endpoints.
-- Final coverage reports from real runs are stored in `coverage/`.
+- Final coverage reports from real runs are available as CI artifacts for the
+  reviewed commit.
 - Documents are final and consistent; Docker is re-verified with all modes.
+- The combined CI workflow has passed, with any external-provider failure
+  distinguished from a deterministic regression. Personal visual acceptance
+  remains separate from automated verification.
+
+**Integrated verification record (2026-12-17)**
+
+[CI run 50014085583](https://github.com/ekamal22/Calculator/actions/runs/50014085583) passed all four jobs on application
+baseline `e536e05d1c7673176c8524714350cfde3fe4e386`. The subsequent
+documentation-only revision has its own CI run. See the
+[README integrated results](README.md#integrated-verification-results)
+for measured coverage and downloadable evidence.
+
+| Acceptance area | Evidence | Status |
+|---|---|---|
+| M1, M2 and M3 automated regression | Native tests on Windows and Ubuntu; 585 frontend tests and all backend packages pass | Passed |
+| Precision and REST acceptance | Exact continuation in both calculator modes; all three HTTP acceptance suites pass | Passed |
+| N-12 coverage targets | Backend domain packages 96.7%, 96.2%, 97.5%, 94.8%; frontend statements 96.82% | Passed |
+| G-4 and G-5 responsive layout and themes | Chromium smoke checks at 320, 768 and 1280 px in light and dark, all modes | Passed in tested browser |
+| G-6, X-13, X-15, S-10, S-14, C-12 and C-13 | Automated accessibility and keyboard checks; browser tab navigation and state preservation | Automated checks passed; actual screen-reader and manual walkthrough pending |
+| Currency resilience and Docker | Native and container outage/recovery checks, concurrent refresh, live provider, non-root and health checks | Passed |
+| Physical touch-device use | No physical-device result recorded | Pending |
+| Personal visual and functional acceptance | Separate from automated verification | Pending |
+
+The recorded automated results do not constitute personal acceptance or a
+claim of complete accessibility conformance.
 
 ### 9.2 Cross-mode precision acceptance (P-3)
 
@@ -624,7 +661,7 @@ what exists, and the checks below pass.
 | React frontend, TypeScript preferred | N-9, architecture section 5 | Strict `tsc` build |
 | Intuitive UI for input and results | Section 6, G-1, S-7, X-1 | Manual walkthrough, component tests |
 | Input validation and error handling (frontend) | G-3, S-8, X-14, C-8, C-11 | Component tests |
-| Responsive design with basic mobile support | G-4, section 6 | Manual check at 320, 768 and 1280 px |
+| Responsive design with basic mobile support | G-4, section 6 | Chromium smoke checks at 320, 768 and 1280 px; physical-device check pending |
 | REST API | A-1 | Handler tests, manual requests |
 | Go backend | Architecture section 4 | Build and tests |
 | Endpoints for calculator operations | A-1, A-2 | Handler tests |

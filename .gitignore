@@ -4,9 +4,11 @@ frontend/dist/
 backend/bin/
 *.exe
 
-# Test and coverage artefacts (reports kept for review live in coverage/)
+# Test and coverage artefacts (CI publishes reports as artifacts)
 backend/coverage.out
 backend/coverage.html
+backend/coverage-summary.txt
+verification-output/
 frontend/coverage/
 *.log
 

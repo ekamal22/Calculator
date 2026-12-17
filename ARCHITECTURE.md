@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Document status | M1 implemented and verified; M2 implemented, final verification pending; M3 planned |
+| Document status | All three modes implemented and integrated; automated verification passed; acceptance pending |
 | Date | 2026-12-17 |
 | Related documents | [README.md](README.md), [PRD.md](PRD.md) |
 
@@ -68,7 +68,7 @@ The client keeps the `exact` value of the latest result and sends it back
 (as an operand, or as `ans`) when the user continues from that result. The
 displayed string is for people only.
 
-### 1.2 Data flow: currency conversion (M3, planned)
+### 1.2 Data flow: currency conversion (M3)
 
 ```mermaid
 sequenceDiagram
@@ -127,7 +127,8 @@ Calculator/
 │   ├── health.json  evaluate.json                                      M1
 │   ├── operations.json                                                 M2
 │   └── currencies.json  convert.json                                   M3
-├── coverage/                    coverage reports from real runs        M3
+├── .github/workflows/ci.yml      continuous integration                M3
+├── tests/verification/          HTTP, outage and browser checks        M3
 ├── backend/
 │   ├── go.mod                   module github.com/ekamal22/Calculator/backend
 │   ├── cmd/server/
@@ -183,7 +184,7 @@ deliberately absent: nothing is meant for reuse outside this service.
 | `apperr` | The `Error` type: a stable `Code`, a user-safe `Message`, a `Kind` (invalid input, unprocessable, unavailable, plus the HTTP-level kinds of section 4.6) and an optional `Position`. | stdlib |
 | `calc` | The `Number` type, parsing, display formatting, exact token, the arithmetic primitives, math functions (powers, roots, logarithms, trigonometry, factorial), the precision policy. No I/O. | `apperr` |
 | `expr` | Turn an expression string into an AST and evaluate it using `calc`. Reports syntax errors with positions. | `calc`, `apperr` |
-| `currency` (M3, planned) | `Provider` interface and the Frankfurter implementation, the snapshot cache with TTL, stale fallback and coalesced refresh, cross-rate conversion, its own configuration loader. | `calc`, `apperr` |
+| `currency` (M3) | `Provider` interface and the Frankfurter implementation, the snapshot cache with TTL, stale fallback and coalesced refresh, cross-rate conversion, its own configuration loader. | `calc`, `apperr` |
 | `httpapi` | Router, middleware, strict JSON decoding, error mapping, static serving, and one file per endpoint group. Defines small consumer-side interfaces for what each handler needs. | `apperr`, `calc`, `expr`, `currency` |
 | `config` | Core environment settings (listen port, static directory, logging, shutdown) with defaults and validation. | stdlib |
 | `cmd/server` | Builds the object graph, lists the features, starts the server, handles signals. | all |
@@ -444,7 +445,7 @@ delegate to `calc`. Intermediate values stay exact subject to the guard, so
 `1/3*3` is exactly `1` inside a single expression. The angle unit and `ans` are
 evaluation context passed in, never global state.
 
-### 4.5 Currency subsystem (`currency`, M3, planned)
+### 4.5 Currency subsystem (`currency`, M3)
 
 **Provider.** A small interface isolates the data source:
 
@@ -505,7 +506,7 @@ once the server is listening.
 ASCII letters, or a code the snapshot does not list, is `UNSUPPORTED_CURRENCY`.
 
 The **amount policy** is one rule, enforced identically by the service and by the
-form (decision D51). Surrounding ASCII spaces and tabs are removed first. What
+form (decision D44). Surrounding ASCII spaces and tabs are removed first. What
 remains must match `^\d{1,15}(\.\d{0,6})?$` or `^\.\d{1,6}$`: 1 to 15 integer
 digits with an optional decimal point and up to 6 decimals (`250`, `250.`,
 `12.5`), or a decimal point followed by 1 to 6 digits (`.5`). A sign, an
@@ -519,7 +520,7 @@ away from zero, to the target currency's minor units (2 digits, 0 for JPY, KRW a
 ISK, 3 for the few three-digit ISO 4217 currencies). Rounding once from the exact
 value avoids the double rounding that a six-decimal result followed by a second
 rounding in the browser would cause, and keeps all rounding in the service
-(decision D50). `rate` is the unit rate to 6 significant digits. The two rounding
+(decision D43). `rate` is the unit rate to 6 significant digits. The two rounding
 helpers are new additive functions in `calc/decimal.go`; no existing `calc`
 function or output changes, so Scientific and Simple behaviour is untouched. The
 browser only inserts thousands separators into the strings it receives.
@@ -553,7 +554,7 @@ consumer-side interfaces. `health` is part of the core and always registered.
 
 A feature that needs work after the server is listening (Currency warms its rate
 cache) implements the optional `Starter` interface, `Start(ctx)`, and `main`
-calls it in a goroutine (M3, planned).
+calls it in a goroutine (M3).
 
 **Error mapping.** Handlers return `*apperr.Error` values. `httpapi` maps the
 error `Kind` to a status once, centrally, so a new feature adds error codes
@@ -609,7 +610,7 @@ Core settings (`config`, M1):
 | `LOG_FORMAT` | `text` | `text` or `json` |
 | `SHUTDOWN_TIMEOUT` | `10s` | Grace period on SIGINT or SIGTERM |
 
-Currency settings (`currency.LoadConfig`, M3, planned):
+Currency settings (`currency.LoadConfig`, M3):
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -723,7 +724,7 @@ and calculator symbols; native Enter and Space activate a focused button.
 `contract/operations.json` is registered by `operations_test.go` and is reused
 by the frontend API and pure engine tests.
 
-### 5.5 Currency mode (M3, planned)
+### 5.5 Currency mode (M3)
 
 Currency is a form mode (native label, input and select elements), not a keypad
 mode. A pure reducer holds the state and a `useConversion` hook performs the
@@ -750,7 +751,9 @@ a regression test:
 - **A hidden mode is quiet.** The mode stays mounted when its tab is hidden, but
   it loads the currency list on first activation, and the debounce timer and the
   `online` retry act only while `active` is true. A mode that was never visited is
-  never mounted, so it makes no request at all.
+  never mounted, so it makes no request at all. Showing the tab again does not
+  fetch a result that already answers the current inputs; Enter and Retry always
+  send.
 - **Dates.** The result shows the ECB publication date (`rateDate`) and the
   retrieval time (`fetchedAt`) as separate, labelled facts; the stale notice states
   both.
@@ -766,7 +769,11 @@ viewport width, the Scientific function keys move onto a second page behind a
 "More" key (with a "Back" key to return), and every key keeps at least 44 by 44
 CSS pixels. From 480 px upward the calculator is a centred card and Scientific
 shows the function and digit panels side by side with every key at once. The
-layout is verified at 320, 768 and 1280 px.
+layout is verified at 320, 768 and 1280 px in both colour schemes. The shared
+application grids use zero-minimum flexible columns; below 480 px, tabs share
+available width with reduced inline padding while preserving the 44 px minimum
+target. The integrated Chromium regression checks document width against the
+viewport and captures a screenshot and element dimensions on overflow.
 The display uses `font-variant-numeric: tabular-nums` and shrinks to fit.
 
 Accessibility is built in, not added: semantic buttons, a tablist with roving
@@ -849,7 +856,7 @@ Operations: `add`, `subtract`, `multiply`, `divide`, `power` (2 operands),
 `UNKNOWN_OPERATION`, `INVALID_OPERAND_COUNT`, `INVALID_OPERAND` (400);
 `DIVISION_BY_ZERO`, `DOMAIN_ERROR`, `OUT_OF_RANGE` (422).
 
-### 6.4 `GET /currencies` (M3, planned)
+### 6.4 `GET /currencies` (M3)
 
 Response `200`:
 
@@ -865,7 +872,7 @@ Response `200`:
 The list is sorted by code. `rateDate` is the date the ECB published the rates;
 the list is read at runtime and never hard-coded. Errors: `RATES_UNAVAILABLE` (503).
 
-### 6.5 `POST /convert` (M3, planned)
+### 6.5 `POST /convert` (M3)
 
 Request:
 
@@ -1066,8 +1073,8 @@ when it is rebased onto the earlier one.
 
 Every milestone adds regression tests for what came before: M2 reruns the whole
 M1 suite, M3 reruns everything. Precision regression tests exist on both sides
-of both modes (PRD 9.2). No unit test touches the network; the one real-provider
-check is a manual smoke step.
+of both modes (PRD 9.2). Unit tests use deterministic fixtures and do not
+contact external providers. Live connectivity is checked separately.
 
 Commands:
 
@@ -1088,8 +1095,22 @@ npm run build
 
 `-race` needs a C toolchain on Windows. If none is available locally, the same
 command runs inside a Go container instead, and the verification notes say
-where it ran. Coverage figures in documents and in `coverage/` come only from
-these runs.
+where it ran. Coverage figures in documents and in CI artifacts come only
+from actual test runs.
+
+### 8.1 Continuous integration
+
+`.github/workflows/ci.yml` defines native Linux and Windows quality gates,
+Linux race and fuzz tests, production Docker checks and browser smoke tests.
+The scripts in `tests/verification/` exercise the built application against
+real HTTP endpoints and a deterministic fake provider. A separate live-provider
+job checks Frankfurter connectivity. Coverage and verification evidence are
+uploaded as artifacts tied to the tested commit. All four jobs passed in
+[run 50014085583](https://github.com/ekamal22/Calculator/actions/runs/50014085583) on the integrated application baseline
+`e536e05d1c7673176c8524714350cfde3fe4e386`. The
+[README integrated verification results](README.md#integrated-verification-results)
+record measurements and artifact links. A documentation-only revision does
+not change the verified application or tests; its CI run is tracked separately.
 
 ## 9. Build and deployment
 
@@ -1156,18 +1177,22 @@ verification notes and does not block a milestone.
 | D40 | Relative percent is a single rational operation, with one precision guard at its end | Multiply then divide as two guarded operations | Prevents unnecessary intermediate overflow and rounding. |
 | D41 | Backspace edits a typed entry only; a digit replaces a computed result | Editing the rounded display and implicitly reusing it as exact | Continuation always retains the actual backend token. |
 | D42 | Simple uses a four-column keypad and a mode-local 28rem card maximum | The wide Scientific layout | Compact familiar everyday calculator without changing shared components or tokens. |
-| D50 | Currency `result` is rounded once, by the service, to the target currency's minor units; `rate` is given to 6 significant digits; no `exact` field (M3, planned) | A six-decimal result rounded again in the browser; an `exact` token | Two roundings can disagree with one (0.4999995 becomes 0.500000 and then 1, where one rounding gives 0), and the browser must never round. Nothing continues a calculation from a currency amount, so an exact token would have no consumer. |
-| D51 | One amount policy in the service and the form: trimmed, `\d{1,15}(\.\d{0,6})?` or `\.\d{1,6}` (M3, planned) | Trimming only in the browser; allowing signs, exponents or more decimals; rejecting `.5` and `250.` | `250.` appears while typing and must not flash an error; one rule means the form never sends what the service rejects, and the contract fixtures cover both sides with the same cases. |
-| D52 | Feature-owned error codes and wire types: `INVALID_AMOUNT`, `UNSUPPORTED_CURRENCY`, `RATES_UNAVAILABLE` live in `currency`; wire types live in the feature's api file | Adding constants to `apperr` and types to `api/types.ts` | Two modes built in parallel would edit the same lists. `apperr` already states that features add their own codes. |
-| D53 | Rate cache ages (TTL, max stale) count from the service's fetch time; the refresh runs in its own goroutine under its own timeout; waiters honour only their own context; `RATES_BACKOFF` is configurable (M3, planned) | Ages from the ECB date; refresh under the first caller's context; a fixed back-off | The ECB date is days old over a weekend while the fetch is seconds old. One disconnecting client cannot fail the refresh for the others. Outage and recovery can be exercised in seconds. |
-| D54 | The provider payload is validated strictly: status 200, base EUR, parseable date, positive decimals read with `UseNumber`, at most 1 MiB; the names call is optional (M3, planned) | Trusting the payload | A bad payload must never replace a good snapshot or reach `float64`; missing names are cosmetic. |
-| D55 | Currency is a form mode: reducer plus hooks, 300 ms debounce for typing and immediate sends for discrete actions, a sequence number so only the newest request writes, results drawn from the response and never from the form fields, quiet while hidden (M3, planned) | Comparing echoed inputs alone; deriving labels from the form | With inputs A, B, A the first answer for A still matches the form, so only a sequence number stops it overwriting the newer answer; labels from the response make an old result under new labels impossible. |
-| D56 | Thousands separators are inserted by a small string helper; no `Intl` (M3, planned) | `Intl.NumberFormat` on the result string | `Intl` would round in the browser and varies with the ICU build; the service already rounded. |
-| D57 | The Currency result readout is mode-local and wraps (M3, planned) | The shared `Display` | `Display` is single-line and ellipsised, so a 20-digit amount would be clipped; a shared edit would collide with the other mode. |
-| D58 | Shared seams are built before the parallel phase (section 7.5): `fakeServices`, `forState`, the fixture registry, `features(env)`, import marker lines | Each mode edits the shared helpers and lists as it needs | Removes every shared-file edit that two parallel modes would otherwise make to the same lines. Implemented in the baseline. |
+| D43 | Currency `result` is rounded once, by the service, to the target currency's minor units; `rate` is given to 6 significant digits; no `exact` field | A six-decimal result rounded again in the browser; an `exact` token | Two roundings can disagree with one (0.4999995 becomes 0.500000 and then 1, where one rounding gives 0), and the browser must never round. Nothing continues a calculation from a currency amount, so an exact token would have no consumer. |
+| D44 | One amount policy in the service and the form: trimmed, `\d{1,15}(\.\d{0,6})?` or `\.\d{1,6}` | Trimming only in the browser; allowing signs, exponents or more decimals; rejecting `.5` and `250.` | `250.` appears while typing and must not flash an error; one rule means the form never sends what the service rejects, and the contract fixtures cover both sides with the same cases. |
+| D45 | Feature-owned error codes and wire types: `INVALID_AMOUNT`, `UNSUPPORTED_CURRENCY`, `RATES_UNAVAILABLE` live in `currency`; wire types live in the feature's api file | Adding constants to `apperr` and types to `api/types.ts` | Two modes built in parallel would edit the same lists. `apperr` already states that features add their own codes. |
+| D46 | Rate cache ages (TTL, max stale) count from the service's fetch time; the refresh runs in its own goroutine under its own timeout; waiters honour only their own context; `RATES_BACKOFF` is configurable | Ages from the ECB date; refresh under the first caller's context; a fixed back-off | The ECB date is days old over a weekend while the fetch is seconds old. One disconnecting client cannot fail the refresh for the others. Outage and recovery can be exercised in seconds. |
+| D47 | The provider payload is validated strictly: status 200, base EUR, parseable date, positive decimals read with `UseNumber`, at most 1 MiB; the names call is optional | Trusting the payload | A bad payload must never replace a good snapshot or reach `float64`; missing names are cosmetic. |
+| D48 | Currency is a form mode: reducer plus hooks, 300 ms debounce for typing and immediate sends for discrete actions, a sequence number so only the newest request writes, results drawn from the response and never from the form fields, quiet while hidden | Comparing echoed inputs alone; deriving labels from the form | With inputs A, B, A the first answer for A still matches the form, so only a sequence number stops it overwriting the newer answer; labels from the response make an old result under new labels impossible. |
+| D49 | Thousands separators are inserted by a small string helper; no `Intl` | `Intl.NumberFormat` on the result string | `Intl` would round in the browser and varies with the ICU build; the service already rounded. |
+| D50 | The Currency result readout is mode-local and wraps | The shared `Display` | `Display` is single-line and ellipsised, so a 20-digit amount would be clipped; a shared edit would collide with the other mode. |
+| D51 | Shared seams are built before the parallel phase (section 7.5): `fakeServices`, `forState`, the fixture registry, `features(env)`, import marker lines | Each mode edits the shared helpers and lists as it needs | Removes every shared-file edit that two parallel modes would otherwise make to the same lines. Implemented in the baseline. |
+| D52 | Final combined verification runs in CI with evidence tied to the tested commit | Repeating every gate manually | Reproducible cross-platform checks, separate live-provider results and downloadable coverage without committing generated reports. |
+| D53 | Shared grids use zero-minimum columns and narrow-screen tabs reduce inline padding and share available width | Hiding horizontal overflow or reducing minimum touch targets | Resolves the 320 px overflow while preserving touch target sizing; the browser test retains its overflow assertion and captures diagnostics. |
 
-D50 to D57 are accepted decisions for the planned Currency mode; they take effect when
-M3 is built and verified. D58 is implemented and verified in the baseline.
+D43 to D50 were implemented and verified on the Currency branch before
+integration; D51 was implemented and verified in Commit 1. All are present in
+the integrated application. D52 and D53 passed combined automated verification
+in [run 50014085583](https://github.com/ekamal22/Calculator/actions/runs/50014085583).
 
 ## 11. Known limitations
 
@@ -1190,22 +1215,25 @@ M3 is built and verified. D58 is implemented and verified in the baseline.
   bits; larger exponents are computed in 192-bit arithmetic and keep 34
   digits.
 - `2e-3` is exponent notation (`0.002`); write `2 e-3` for `2 * e - 3`.
-- Currency mode (planned): exchange rates will be daily reference rates
+- Currency mode: exchange rates are daily reference rates
   published once per working day, not real-time or tradable quotes, and cover
   about 30 currencies. A result is rounded to the currency's minor units, so an
   amount worth less than one minor unit shows as `0.00` or `0.01`; the unit rate
   (6 significant digits) carries the precision.
 - There is no rate limiting or authentication; a public deployment would need
   both.
-- Currency mode (planned): the rate cache will be per process, so several
+- Currency mode: the rate cache is per process, so several
   instances would each keep their own.
 - `%` in Scientific mode is a plain divide-by-100 by design.
+- Automated browser and accessibility checks do not establish actual
+  screen-reader speech or physical touch-device behaviour. Both remain
+  unverified, and personal acceptance is pending.
 
 ## 12. Implementation status
 
 This table is updated in each commit. Nothing is marked done until it is
 built, tested and verified. Measured test and coverage results are in the
-[README](README.md#verified-results-for-m1).
+[README](README.md#integrated-verification-results).
 
 | Component | Milestone | Status |
 |---|---|---|
@@ -1218,10 +1246,11 @@ built, tested and verified. Measured test and coverage results are in the
 | Contract fixtures: `health`, `evaluate` | M1 | Implemented and verified |
 | Architecture test and lint boundaries | M1 | Implemented and verified |
 | Shared seams for parallel modes (section 7.5): `fakeServices`, `forState`, fixture registry, `features(env)`, import markers | M1 | Implemented and verified |
-| Backend: `calc/apply.go`, API: `operations` | M2 | Implemented; final verification pending |
-| Simple mode | M2 | Implemented; final verification pending |
-| Contract fixture: `operations` | M2 | Implemented; final verification pending |
-| Backend: `currency`, API: `currencies`, `convert` | M3 | Planned |
-| Currency mode | M3 | Planned |
-| Coverage reports | M3 | Planned |
-| Docker re-verification with all modes | M3 | Planned |
+| Backend: `calc/apply.go`, API: `operations` | M2 | Implemented; combined automated verification passed |
+| Simple mode | M2 | Implemented; combined automated verification passed |
+| Contract fixture: `operations` | M2 | Implemented; combined automated verification passed |
+| Backend: `currency`, API: `currencies`, `convert` | M3 | Implemented; combined automated verification passed |
+| Currency mode | M3 | Implemented; combined automated verification passed |
+| Continuous integration and verification scripts | M3 | Implemented; combined automated verification passed |
+| Coverage reports | M3 | Coverage targets met; CI artifacts available |
+| Docker re-verification with all modes | M3 | Production build, HTTP, browser and outage checks passed |

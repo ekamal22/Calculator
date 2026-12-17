@@ -2,7 +2,9 @@ package main
 
 import (
 	"log/slog"
+	"time"
 
+	"github.com/ekamal22/Calculator/backend/internal/currency"
 	"github.com/ekamal22/Calculator/backend/internal/httpapi"
 )
 
@@ -28,11 +30,17 @@ type featureEnv struct {
 //   - Currency mode adds its currency feature on the line marked [M3]. It also
 //     builds the feature from env before the return statement.
 func features(env featureEnv) ([]httpapi.Feature, error) {
+	rates, err := currency.LoadConfig(env.Getenv)
+	if err != nil {
+		return nil, err
+	}
+	source := currency.NewSource(currency.NewFrankfurter(rates), rates, time.Now, env.Logger)
+
 	return []httpapi.Feature{
 		httpapi.NewOperations(), // Simple mode
 
 		httpapi.NewEvaluate(), // Scientific mode
 
-		// [M3] Currency mode: currencies and convert go here.
+		httpapi.NewCurrency(currency.NewService(source)), // Currency mode
 	}, nil
 }

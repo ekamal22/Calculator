@@ -22,5 +22,5 @@ export interface ModeDefinition {
 export const modes: readonly ModeDefinition[] = [
   { id: 'simple', label: 'Simple', load: () => import('./simple/SimpleMode') },
   { id: 'scientific', label: 'Scientific', load: () => import('./scientific/ScientificMode') },
-  // [M3] { id: 'currency', label: 'Currency', load: () => import('./currency/CurrencyMode') },
+  { id: 'currency', label: 'Currency', load: () => import('./currency/CurrencyMode') },
 ];

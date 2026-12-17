@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"sort"
@@ -20,6 +21,14 @@ type HandlerFunc func(w http.ResponseWriter, r *http.Request) error
 // small interfaces it needs from domain packages and registers its routes.
 type Feature interface {
 	Register(r *Router)
+}
+
+// Starter is optionally implemented by a feature that has work to do once the
+// server is listening, such as warming a cache. The server calls Start once, in
+// its own goroutine, with a context that ends at shutdown. A failure is the
+// feature's to log; it never stops the server.
+type Starter interface {
+	Start(ctx context.Context)
 }
 
 // Router dispatches /api/v1 routes. Unlike the standard ServeMux it answers a

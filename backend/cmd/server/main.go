@@ -68,6 +68,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(listener) }()
+	for _, f := range feats {
+		if s, ok := f.(httpapi.Starter); ok {
+			go s.Start(ctx)
+		}
+	}
 
 	select {
 	case err := <-errc:

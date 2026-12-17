@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 import { createHttpClient, type HttpClient } from './http';
 import { createOperationsApi, type OperationsApi } from './operations';
 import { createScientificApi, type ScientificApi } from './scientific';
-// [M3] import { createCurrencyApi, type CurrencyApi } from './currency';
+import { createCurrencyApi, type CurrencyApi } from './currency';
 
 /**
  * One member per feature API. Components depend on these interfaces, so tests
@@ -19,14 +19,14 @@ import { createScientificApi, type ScientificApi } from './scientific';
 export interface ApiServices {
   operations: OperationsApi;
   scientific: ScientificApi;
-  // [M3] currency: CurrencyApi
+  currency: CurrencyApi;
 }
 
 export function createApiServices(http: HttpClient = createHttpClient()): ApiServices {
   return {
     operations: createOperationsApi(http),
     scientific: createScientificApi(http),
-    // [M3] currency: createCurrencyApi(http),
+    currency: createCurrencyApi(http),
   };
 }
 

@@ -1,0 +1,82 @@
+{
+  "description": "Currency mode currency list. Cases carry the state of the exchange rates they assume (fresh, stale or unavailable). Read by the backend handler tests and the frontend API client tests.",
+  "method": "GET",
+  "path": "/api/v1/currencies",
+  "cases": [
+    {
+      "name": "currency list from fresh rates",
+      "state": "fresh",
+      "status": 200,
+      "response": {
+        "currencies": [
+          {
+            "code": "EUR",
+            "name": "Euro"
+          },
+          {
+            "code": "GBP",
+            "name": "British Pound"
+          },
+          {
+            "code": "JPY",
+            "name": "Japanese Yen"
+          },
+          {
+            "code": "KWD",
+            "name": "Kuwaiti Dinar"
+          },
+          {
+            "code": "USD",
+            "name": "United States Dollar"
+          }
+        ],
+        "rateDate": "2026-12-16",
+        "stale": false,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "currency list from the stale cache",
+      "state": "stale",
+      "status": 200,
+      "response": {
+        "currencies": [
+          {
+            "code": "EUR",
+            "name": "Euro"
+          },
+          {
+            "code": "GBP",
+            "name": "British Pound"
+          },
+          {
+            "code": "JPY",
+            "name": "Japanese Yen"
+          },
+          {
+            "code": "KWD",
+            "name": "Kuwaiti Dinar"
+          },
+          {
+            "code": "USD",
+            "name": "United States Dollar"
+          }
+        ],
+        "rateDate": "2026-12-16",
+        "stale": true,
+        "source": "European Central Bank via Frankfurter"
+      }
+    },
+    {
+      "name": "currency list without rates",
+      "state": "unavailable",
+      "status": 503,
+      "response": {
+        "error": {
+          "code": "RATES_UNAVAILABLE",
+          "message": "Exchange rates are unavailable right now. Try again."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.control {
+  width: 100%;
+  min-height: var(--key-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-display-bg);
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+
+.amount {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--color-error-text);
+}
+
+.control:disabled {
+  opacity: 0.6;
+}
+
+/* Below 480px the selects stack with the swap button between them; from 480px they sit in a row. */
+.pair {
+  display: grid;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.swap {
+  justify-self: center;
+}
+
+.notice {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-notice-bg);
+  color: var(--color-notice-text);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.footerLink {
+  color: var(--color-link);
+}
+
+@media (min-width: 480px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+}
