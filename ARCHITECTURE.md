@@ -1121,8 +1121,12 @@ all four jobs in
 [run 50019070164](https://github.com/ekamal22/Calculator/actions/runs/50019070164),
 followed by the documentation-only commit `7dd9213`, which passed
 [run 50028803140](https://github.com/ekamal22/Calculator/actions/runs/50028803140).
-These runs precede the accessibility follow-up; its CI run records the new
-regression results.
+These runs precede the accessibility follow-up. All four jobs passed in
+[run 50031501175](https://github.com/ekamal22/Calculator/actions/runs/50031501175) on `8eee909`.
+The 390 px checks at 200% root text size passed in both schemes, with
+minimum updating-text contrast of 7.25:1 and 8.58:1 respectively. See
+[the verification report](reports/verification.md) for final coverage and
+archived evidence.
 
 Outside CI, 7,732 local checks passed with zero failures against the production
 image: Chrome 158 touch emulation (4,584), WebKit 26.6 touch emulation (2,768,

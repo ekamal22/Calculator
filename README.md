@@ -5,10 +5,10 @@ and **Currency**. A React and TypeScript frontend calls a Go REST service that
 performs every calculation.
 
 > **Project status:** All three modes are implemented and integrated. Combined
-> automated verification passed in [CI run 50019070164](https://github.com/ekamal22/Calculator/actions/runs/50019070164),
+> automated verification passed in [CI run 50031501175](https://github.com/ekamal22/Calculator/actions/runs/50031501175),
 > and 7,732 local browser, emulation and physical Android checks passed with
-> zero failing checks on the earlier baseline. Five additional accessibility
-> and layout findings prompted the targeted corrections described below.
+> zero failing checks on the earlier baseline. All five targeted accessibility
+> and layout corrections passed their follow-up regression checks.
 > Testing on an iOS device, actual
 > screen-reader testing and personal acceptance remain pending. See
 > [PRD.md](PRD.md) and [ARCHITECTURE.md](ARCHITECTURE.md) for requirements and
@@ -498,11 +498,34 @@ The follow-up change includes visible labels in accessible names, keeps
 updating text at full contrast with explicit status text, renders empty hidden
 panel containers without loading unvisited modes, and allows tabs, keys and
 displays to reflow. Regression checks cover these changes, including 200%
-root text size at 390 px in both colour schemes. See the
-[CI workflow](https://github.com/ekamal22/Calculator/actions/workflows/ci.yml)
-for results on the revision being reviewed. The historical physical-device
+root text size at 390 px in both colour schemes. All targeted checks passed
+in [CI run 50031501175](https://github.com/ekamal22/Calculator/actions/runs/50031501175). The historical physical-device
 and WebKit runs have not been repeated on this revision. Full accessibility
 conformance is not claimed, and personal acceptance is pending.
+
+### Final accessibility verification and report archive
+
+[CI run 50031501175](https://github.com/ekamal22/Calculator/actions/runs/50031501175) passed all four jobs on
+[`8eee909`](https://github.com/ekamal22/Calculator/commit/8eee909db41fcdc1b253cc9c89c0b15714532170)
+on 2026-12-17. The earlier integrated and local device measurements above
+remain historical. The final regression results are:
+
+| Measure | Result |
+|---|---|
+| Backend statement coverage | 95.8% |
+| Frontend tests | 587 of 587 across 22 files |
+| Frontend coverage | Statements 96.69%, branches 92.66%, functions 99%, lines 99.23% |
+| Linux fuzz executions | 1,898,395 across two 30-second runs; no failures |
+| Browser mode configurations | 24 of 24 passed, including 390 px at 200% root text size in both schemes |
+| Updating-result minimum text contrast | Light 7.25:1; dark 8.58:1 |
+| HTTP acceptance, outage recovery and live provider | Passed |
+
+See the [verification report](reports/verification.md) for the complete
+evidence index and historical physical-device verification. The
+[repository releases](https://github.com/ekamal22/Calculator/releases)
+provide the archived report downloads; the original CI artifacts are also
+linked in the verification report. The publication revision changes
+documentation and report distribution only.
 
 ## Continuous integration
 

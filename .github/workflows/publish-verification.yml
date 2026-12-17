@@ -1,0 +1,81 @@
+name: Publish verification release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-verification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calculator-verification-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'ekamal22/Calculator' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERIFIED_COMMIT: '8eee909db41fcdc1b253cc9c89c0b15714532170'
+      VERIFIED_RUN: '50031501175'
+      RELEASE_TAG: 'v1.0.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate verified run and archive its original reports
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VERIFIED_RUN" \
+            --jq '.head_sha + " " + .conclusion' | grep -Fx "$VERIFIED_COMMIT success"
+          mkdir -p release-evidence
+          download() {
+            local id="$1" filename="$2" digest="$3"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" \
+              --jq '.workflow_run.head_sha + " " + .digest' | grep -Fx "$VERIFIED_COMMIT sha256:$digest"
+            curl --fail --silent --show-error --location \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" \
+              --output "release-evidence/$filename"
+            printf '%s  %s\n' "$digest" "release-evidence/$filename" | sha256sum --check
+            unzip -tq "release-evidence/$filename"
+          }
+          download 17104862713 coverage-ubuntu.zip 3cb5458d340415f7a5d8245298d3cdb44e5bde60f3085f051cb724700fc3f95a
+          download 17105520291 coverage-windows.zip 04909cee810cc912c7c24066bcb301da133d2a7594ee607264496fbdff32ae33
+          download 17103564534 docker-and-browser-verification.zip 96ca5b2b596f4d246465a941fb65daf9af7c4d617e64191c9ee83cf721cfdcfe
+          cp reports/verification.md release-evidence/verification.md
+          (cd release-evidence && sha256sum *.zip verification.md > SHA256SUMS.txt)
+      - name: Publish immutable verification evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Do not overwrite an existing release or tag.
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; no changes made."
+            exit 0
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null; then
+            echo "Tag already exists; refusing to change it."
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$VERIFIED_COMMIT" \
+            --title "Calculator v1.0.0" \
+            --notes-file reports/verification.md \
+            release-evidence/coverage-ubuntu.zip \
+            release-evidence/coverage-windows.zip \
+            release-evidence/docker-and-browser-verification.zip \
+            release-evidence/verification.md \
+            release-evidence/SHA256SUMS.txt
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,tagName,isDraft,assets

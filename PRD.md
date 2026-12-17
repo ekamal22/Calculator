@@ -639,8 +639,13 @@ for measured coverage and downloadable evidence.
 | Browser touch emulation | Chrome 158: 4,584 checks; WebKit 26.6: 2,768 checks (WebKit emulation is not Safari) | Passed, zero failures |
 | Physical touch-device use | Redmi Note 13 Pro, Android 16, Chrome 158, real touches over USB debugging, portrait and landscape: 380 checks, 234 taps | Passed, zero failures; iOS device not tested |
 | Total extended verification | 7,732 checks across the three rows above; see the [README](README.md#local-browser-and-device-checks) | Zero failures |
-| Accessibility follow-up | Accessible labels, valid tab-panel references, updating contrast and 390 px at 200% root text size; see current CI workflow | Regression checks added; earlier device runs not repeated |
+| Accessibility follow-up | Accessible labels, valid tab-panel references, updating contrast and 390 px at 200% root text size; [CI run 50031501175](https://github.com/ekamal22/Calculator/actions/runs/50031501175) | Passed in automated regression; earlier device runs not repeated |
 | Personal visual and functional acceptance | Separate from automated verification | Pending |
+
+The final accessibility revision (`8eee909`) passed all four jobs in
+[CI run 50031501175](https://github.com/ekamal22/Calculator/actions/runs/50031501175): 587 frontend tests,
+95.8% backend coverage and 96.69% frontend statement coverage.
+See [the verification report](reports/verification.md) for archived evidence.
 
 The recorded automated results do not constitute personal acceptance or a
 claim of complete accessibility conformance. Actual screen-reader testing and
