@@ -12,9 +12,9 @@ import { ModeTabs } from './ModeTabs';
 import { ToolButton } from './ToolButton';
 
 describe('Key', () => {
-  it('exposes the accessible name, not the label', () => {
-    render(<Key label="ln" name="natural logarithm" onPress={() => undefined} />);
-    expect(screen.getByRole('button', { name: 'natural logarithm' })).toHaveTextContent('ln');
+  it('exposes an accessible name containing the visible label', () => {
+    render(<Key label="ln" name="ln natural logarithm" onPress={() => undefined} />);
+    expect(screen.getByRole('button', { name: 'ln natural logarithm' })).toHaveTextContent('ln');
   });
 
   it('presses on click and keeps focus in the field on pointer down', async () => {
@@ -112,16 +112,19 @@ describe('ToolButton', () => {
     const onPress = vi.fn();
     render(
       <>
-        <ToolButton label="DEG" name="Degrees" pressed onPress={onPress} />
+        <ToolButton label="DEG" name="DEG Degrees" pressed onPress={onPress} />
         <ToolButton label="History" name="History" expanded={false} onPress={onPress} />
       </>,
     );
-    expect(screen.getByRole('button', { name: 'Degrees' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'DEG Degrees' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(screen.getByRole('button', { name: 'History' })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Degrees' }));
+    fireEvent.click(screen.getByRole('button', { name: 'DEG Degrees' }));
     expect(onPress).toHaveBeenCalled();
   });
 });

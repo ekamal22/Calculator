@@ -17,9 +17,9 @@ export interface ResultPanelProps {
  * fields, so a result is always shown under the amount and currencies it was
  * calculated for, even while the fields already hold new values.
  *
- * It is local to Currency mode rather than the shared Display because a money
- * amount must wrap instead of being clipped: a 20-digit result in a narrow
- * card would lose its leading digits. It uses the same tokens, so it looks the same.
+ * It is local to Currency mode because it shows the amount, result, rate,
+ * and publication and retrieval dates together. Like the shared Display, it
+ * wraps long values rather than clipping significant digits.
  */
 export function ResultPanel({ response, updating, emptyText }: ResultPanelProps) {
   if (!response) {

@@ -186,6 +186,16 @@ describe('App with several modes', () => {
     const panel = screen.getByRole('tabpanel', { name: 'One' });
     expect(panel).toHaveAttribute('id', 'panel-one');
     expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute('aria-controls', 'panel-one');
+    const unvisited = document.getElementById('panel-two');
+    expect(screen.getByRole('tab', { name: 'Two' })).toHaveAttribute('aria-controls', 'panel-two');
+    expect(unvisited).toHaveAttribute('role', 'tabpanel');
+    expect(unvisited).toHaveAttribute('aria-labelledby', 'tab-two');
+    expect(unvisited).not.toBeVisible();
+    expect(unvisited).toBeEmptyDOMElement();
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('tab', { name: 'Two' }));
+    expect(await screen.findByText('Two active')).toBeVisible();
+    expect(screen.getByRole('tabpanel', { name: 'Two' })).toBe(unvisited);
   });
 
   it('starts on the mode named in the hash and follows hash changes', async () => {

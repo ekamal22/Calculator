@@ -73,7 +73,7 @@ export default function App({ services, modeList = modes }: AppProps) {
           {modeList.map((mode) => {
             const Mode = components.get(mode.id);
             const isActive = mode.id === activeId;
-            if (!Mode || !visited.has(mode.id)) return null;
+            if (!Mode) return null;
             return (
               <div
                 key={mode.id}
@@ -82,9 +82,11 @@ export default function App({ services, modeList = modes }: AppProps) {
                 aria-labelledby={modeList.length > 1 ? tabId(mode.id) : undefined}
                 hidden={!isActive}
               >
-                <Suspense fallback={<p className={styles['loading']}>Loading {mode.label}...</p>}>
-                  <Mode active={isActive} />
-                </Suspense>
+                {visited.has(mode.id) ? (
+                  <Suspense fallback={<p className={styles['loading']}>Loading {mode.label}...</p>}>
+                    <Mode active={isActive} />
+                  </Suspense>
+                ) : null}
               </div>
             );
           })}

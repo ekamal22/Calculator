@@ -55,13 +55,13 @@ describe('Scientific mode: keypad', () => {
     await userEvent.type(field, '123');
     await press('backspace');
     expect(field).toHaveValue('12');
-    await press('clear');
+    await press('C clear');
     expect(field).toHaveValue('');
   });
 
   it('inserts function keys with their opening parenthesis', async () => {
     const { field } = setup();
-    await press('sine');
+    await press('sin sine');
     await press('3');
     await press('0');
     await press('close parenthesis');
@@ -70,33 +70,55 @@ describe('Scientific mode: keypad', () => {
 
   it('swaps sin, cos and tan for their inverses when Inv is on', async () => {
     const { field } = setup();
-    await press('Inverse functions');
-    expect(screen.getByRole('button', { name: 'Inverse functions' })).toHaveAttribute(
+    await press('Inv Inverse functions');
+    expect(screen.getByRole('button', { name: 'Inv Inverse functions' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await press('inverse sine');
-    await press('inverse cosine');
-    await press('inverse tangent');
+    await press('sin⁻¹ inverse sine');
+    await press('cos⁻¹ inverse cosine');
+    await press('tan⁻¹ inverse tangent');
     expect(field).toHaveValue('sin⁻¹(cos⁻¹(tan⁻¹(');
-    expect(screen.queryByRole('button', { name: 'sine' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'sin sine' })).not.toBeInTheDocument();
   });
 
   it('keeps the arbitrary-base logarithm syntax log(x, base)', async () => {
     const { field } = setup();
-    await press('logarithm with a chosen base');
+    await press('logᵇ logarithm with a chosen base');
     await userEvent.type(field, '8, 2)');
     expect(field).toHaveValue('log(8, 2)');
   });
 
+  it('includes visible abbreviations in accessible function and option names', () => {
+    setup();
+    for (const name of [
+      'ln natural logarithm',
+      'log logarithm base 10',
+      'logᵇ logarithm with a chosen base',
+      'sinh hyperbolic sine',
+      'cosh hyperbolic cosine',
+      'tanh hyperbolic tangent',
+      'log₂ logarithm base 2',
+      'DEG Degrees',
+      'RAD Radians',
+      'Inv Inverse functions',
+    ]) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'More functions' }));
+    expect(screen.getByRole('button', { name: 'Back to main functions' })).toHaveTextContent(
+      'Back',
+    );
+  });
+
   it('has the six extra functions in the DOM for the paged layout', () => {
     setup();
-    for (const name of ['hyperbolic sine', 'cube root', 'logarithm base 2']) {
+    for (const name of ['sinh hyperbolic sine', 'cube root', 'log₂ logarithm base 2']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     fireEvent.click(screen.getByRole('button', { name: 'More functions' }));
     expect(document.querySelector('[data-more="true"]')).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Main functions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to main functions' }));
     expect(document.querySelector('[data-more="false"]')).not.toBeNull();
   });
 });
@@ -132,8 +154,11 @@ describe('Scientific mode: evaluation', () => {
 
   it('sends radians when RAD is selected', async () => {
     const { spy, field } = setup();
-    await press('Radians');
-    expect(screen.getByRole('button', { name: 'Radians' })).toHaveAttribute('aria-pressed', 'true');
+    await press('RAD Radians');
+    expect(screen.getByRole('button', { name: 'RAD Radians' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await userEvent.type(field, 'sin(pi){Enter}');
     await waitFor(() => {
       expect(spy).toHaveBeenCalled();
@@ -340,7 +365,7 @@ describe('Scientific mode against the shared contract fixture', () => {
     const { fetch: fake } = contractFetch(fixture, { angleUnit: 'degrees' });
     const api = createScientificApi(createHttpClient({ fetch: fake }));
     renderWithServices(<ScientificMode active />, fakeServices({ scientific: api }));
-    if (request.angleUnit === 'radians') await press('Radians');
+    if (request.angleUnit === 'radians') await press('RAD Radians');
     const field = screen.getByRole('textbox', { name: 'Expression' });
     await userEvent.click(field);
     await userEvent.paste(request.expression);
@@ -382,7 +407,7 @@ describe('Scientific mode: angle unit consistency', () => {
     await userEvent.type(field, 'sin(30){Enter}');
     expect(screen.getByLabelText('Result')).toHaveAttribute('aria-busy', 'true');
 
-    await press('Radians');
+    await press('RAD Radians');
     expect(signals[0]?.aborted).toBe(true);
     expect(screen.getByLabelText('Result')).not.toHaveAttribute('aria-busy', 'true');
 
@@ -391,7 +416,7 @@ describe('Scientific mode: angle unit consistency', () => {
       resolvers[0]?.(response('sin(30)', 'DEGREES-ANSWER', undefined, 'degrees'));
       await Promise.resolve();
     });
-    expect(pressed('Radians')).toBe(true);
+    expect(pressed('RAD Radians')).toBe(true);
     expect(screen.queryByText('DEGREES-ANSWER')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Result')).not.toHaveTextContent('DEGREES-ANSWER');
   });
@@ -404,14 +429,14 @@ describe('Scientific mode: angle unit consistency', () => {
           resolvers.push(resolve);
         }),
     );
-    await press('Radians');
+    await press('RAD Radians');
     await userEvent.type(field, 'sin(1){Enter}');
-    await press('Degrees');
+    await press('DEG Degrees');
     await act(async () => {
       resolvers[0]?.(response('sin(1)', 'RADIANS-ANSWER', undefined, 'radians'));
       await Promise.resolve();
     });
-    expect(pressed('Degrees')).toBe(true);
+    expect(pressed('DEG Degrees')).toBe(true);
     expect(screen.queryByText('RADIANS-ANSWER')).not.toBeInTheDocument();
   });
 
@@ -424,7 +449,7 @@ describe('Scientific mode: angle unit consistency', () => {
         }),
     );
     await userEvent.type(field, 'sin(30){Enter}');
-    await press('Radians');
+    await press('RAD Radians');
     await act(async () => {
       resolvers[0]?.(response('sin(30)', '0.5', undefined, 'degrees'));
       await Promise.resolve();
@@ -440,7 +465,7 @@ describe('Scientific mode: angle unit consistency', () => {
       expect(screen.getByLabelText('Result')).toHaveTextContent('0.5');
     });
 
-    await press('Radians');
+    await press('RAD Radians');
     expect(screen.getByLabelText('Result')).not.toHaveTextContent('0.5');
     expect(screen.queryByText(/^exact /)).not.toBeInTheDocument();
     expect(field).toHaveValue('sin(30)'); // the expression stays
@@ -462,7 +487,7 @@ describe('Scientific mode: angle unit consistency', () => {
     );
     await userEvent.type(field, 'tan(90){Enter}');
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    await press('Radians');
+    await press('RAD Radians');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(field).not.toHaveAttribute('aria-invalid');
   });
@@ -473,7 +498,7 @@ describe('Scientific mode: angle unit consistency', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Result')).toHaveTextContent('0.5');
     });
-    await press('Radians');
+    await press('RAD Radians');
     await userEvent.clear(field);
     await userEvent.type(field, 'ans+1{Enter}');
     await waitFor(() => {
@@ -492,7 +517,7 @@ describe('Scientific mode: angle unit consistency', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Result')).toHaveTextContent('0.5');
     });
-    await press('Radians');
+    await press('RAD Radians');
     await userEvent.type(field, '{Enter}');
     await waitFor(() => {
       expect(screen.getByLabelText('Result')).toHaveTextContent('−0.988031624092862');
@@ -516,7 +541,7 @@ describe('Scientific mode: angle unit consistency', () => {
       });
     });
     await userEvent.type(field, '1+1{Enter}');
-    await press('Degrees');
+    await press('DEG Degrees');
     expect(signals[0]?.aborted).toBe(false);
     await act(async () => {
       resolvers[0]?.(response('1+1', '2'));
@@ -531,7 +556,7 @@ describe('Scientific mode: angle unit consistency', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Result')).toHaveTextContent('0.5');
     });
-    await press('Radians');
+    await press('RAD Radians');
     expect(screen.getByRole('status')).toHaveTextContent(
       'Angle unit: radians. Press equals to calculate again',
     );
@@ -551,7 +576,7 @@ describe('Scientific mode: calculator notation', () => {
     await press('subtract');
     await press('1');
     expect(field).toHaveValue('π×2÷3−1');
-    await press('clear');
+    await press('C clear');
     await press('square root');
     await press('9');
     await press('close parenthesis');
@@ -559,15 +584,15 @@ describe('Scientific mode: calculator notation', () => {
     await press('8');
     await press('close parenthesis');
     expect(field).toHaveValue('√(9)∛(8)');
-    await press('clear');
-    await press('previous answer');
+    await press('C clear');
+    await press('Ans previous answer');
     expect(field).toHaveValue('Ans');
   });
 
   it('sends the symbols to the backend exactly as shown', async () => {
     const { spy, field } = setup();
-    await press('Radians');
-    await press('sine');
+    await press('RAD Radians');
+    await press('sin sine');
     await press('pi');
     await press('divide');
     await press('6');
@@ -623,8 +648,8 @@ describe('Scientific mode: calculator notation', () => {
     const { field } = setup();
     await press('pi');
     await press('multiply');
-    await press('Inverse functions');
-    await press('inverse sine');
+    await press('Inv Inverse functions');
+    await press('sin⁻¹ inverse sine');
     expect(field).toHaveValue('π×sin⁻¹(');
     await press('backspace');
     expect(field).toHaveValue('π×');
@@ -656,7 +681,7 @@ describe('Scientific mode: calculator notation', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Result')).toHaveTextContent('2');
     });
-    await press('clear');
+    await press('C clear');
     await press('History');
     await userEvent.click(screen.getByRole('button', { name: /π÷π×2 equals 2/ }));
     expect(field).toHaveValue('π÷π×2');
@@ -670,8 +695,8 @@ describe('Scientific mode: calculator notation', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Result')).toHaveTextContent('0.333333333333333');
     });
-    await press('clear');
-    await press('previous answer');
+    await press('C clear');
+    await press('Ans previous answer');
     await press('multiply');
     await press('3');
     await press('equals');

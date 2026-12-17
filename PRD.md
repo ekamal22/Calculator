@@ -320,7 +320,8 @@ between them; below 480 px they stack with Swap centred between them.
 ```
 
 The result panel is drawn only from the response, so it always carries the amount and
-currencies it was calculated for. While a newer answer is awaited it stays, dimmed and
+currencies it was calculated for. While a newer answer is awaited it stays
+at full contrast and
 marked as updating.
 
 ### 6.5 Interaction states
@@ -633,11 +634,12 @@ for measured coverage and downloadable evidence.
 | Precision and REST acceptance | Exact continuation in both calculator modes; all three HTTP acceptance suites pass | Passed |
 | N-12 coverage targets | Backend domain packages 96.7%, 96.2%, 97.5%, 94.8%; frontend statements 96.82% | Passed |
 | G-4 and G-5 responsive layout and themes | Chromium smoke checks at 320, 768 and 1280 px in light and dark, all modes | Passed in tested browser |
-| G-6, X-13, X-15, S-10, S-14, C-12 and C-13 | Keyboard, tab navigation, focus, live-region and hidden-mode checks; axe-core and ARIA inspection | Keyboard and tab checks passed; five minor findings unresolved (README, Known limitations); screen reader not tested |
+| G-6, X-13, X-15, S-10, S-14, C-12 and C-13 | Keyboard, tab navigation, focus, live-region and hidden-mode checks; axe-core and ARIA inspection | Historical keyboard and tab checks passed; five additional findings addressed by follow-up changes and regression checks; screen reader not tested |
 | Currency resilience and Docker | Native and container outage/recovery checks, concurrent refresh, live provider, non-root and health checks | Passed |
 | Browser touch emulation | Chrome 158: 4,584 checks; WebKit 26.6: 2,768 checks (WebKit emulation is not Safari) | Passed, zero failures |
 | Physical touch-device use | Redmi Note 13 Pro, Android 16, Chrome 158, real touches over USB debugging, portrait and landscape: 380 checks, 234 taps | Passed, zero failures; iOS device not tested |
 | Total extended verification | 7,732 checks across the three rows above; see the [README](README.md#local-browser-and-device-checks) | Zero failures |
+| Accessibility follow-up | Accessible labels, valid tab-panel references, updating contrast and 390 px at 200% root text size; see current CI workflow | Regression checks added; earlier device runs not repeated |
 | Personal visual and functional acceptance | Separate from automated verification | Pending |
 
 The recorded automated results do not constitute personal acceptance or a

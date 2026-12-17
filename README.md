@@ -7,8 +7,9 @@ performs every calculation.
 > **Project status:** All three modes are implemented and integrated. Combined
 > automated verification passed in [CI run 50019070164](https://github.com/ekamal22/Calculator/actions/runs/50019070164),
 > and 7,732 local browser, emulation and physical Android checks passed with
-> zero failures. Five minor accessibility and layout findings remain open (see
-> [Known limitations](#known-limitations)). Testing on an iOS device, actual
+> zero failing checks on the earlier baseline. Five additional accessibility
+> and layout findings prompted the targeted corrections described below.
+> Testing on an iOS device, actual
 > screen-reader testing and personal acceptance remain pending. See
 > [PRD.md](PRD.md) and [ARCHITECTURE.md](ARCHITECTURE.md) for requirements and
 > architecture.
@@ -446,6 +447,11 @@ the two commits differ only in README.md, ARCHITECTURE.md and PRD.md.
 | Chromium smoke tests | All three modes at 320, 768 and 1280 px, light and dark: 18 mode/viewport/theme combinations pass, no horizontal overflow |
 | GitHub Actions | 4 of 4 jobs passed |
 
+The later documentation-only commit `7dd9213` also passed all four jobs in
+[run 50028803140](https://github.com/ekamal22/Calculator/actions/runs/50028803140),
+with identical coverage and 4,168,289 fuzz executions. These measurements
+precede the accessibility follow-up; use the current workflow for its results.
+
 All N-12 coverage targets are met: each specified backend package exceeds
 90% and overall frontend statements exceed 85%.
 
@@ -484,10 +490,19 @@ not replace testing in Safari on an iOS device. Physical Android testing was
 completed. Testing on an iOS device and with a real screen reader was not
 performed.
 
-These automated checks passed. Separately, five minor accessibility and
-responsive-layout findings from the same verification remain unresolved and are
-listed under [Known limitations](#known-limitations). The results do not claim
-full accessibility conformance, and personal acceptance is pending.
+These counts are historical, from the application before the subsequent
+accessibility corrections. The same review identified five additional issues:
+accessible names for Back and abbreviated keys, updating-result contrast,
+tab panel references before first activation, and clipping at enlarged text.
+The follow-up change includes visible labels in accessible names, keeps
+updating text at full contrast with explicit status text, renders empty hidden
+panel containers without loading unvisited modes, and allows tabs, keys and
+displays to reflow. Regression checks cover these changes, including 200%
+root text size at 390 px in both colour schemes. See the
+[CI workflow](https://github.com/ekamal22/Calculator/actions/workflows/ci.yml)
+for results on the revision being reviewed. The historical physical-device
+and WebKit runs have not been repeated on this revision. Full accessibility
+conformance is not claimed, and personal acceptance is pending.
 
 ## Continuous integration
 
@@ -588,21 +603,7 @@ Every decision with its alternatives is in the
   keyboard runs. It has not been tried with a real screen reader. Touch
   behaviour was checked on one physical Android phone and in browser
   emulation; no iOS device or Safari was tested. This is not a claim of full
-  accessibility conformance. Five minor findings from that verification are
-  unresolved:
-  1. The Scientific "Back" key, shown on narrow screens, has the accessible name
-     "Main functions", which does not contain its visible text (WCAG 2.5.3).
-  2. Abbreviated and symbol keys such as CE, 1/x, ln, sinh and log₂ have
-     accessible names ("clear entry", "natural logarithm") that do not contain
-     the visible label (WCAG 2.5.3; reported by axe-core).
-  3. While Currency mode shows the previous result as updating, its dimmed text
-     has a contrast of about 2.8:1 in the light scheme and 3.8:1 in the dark
-     scheme instead of 4.5:1. The state lasts only while a request is pending.
-  4. The Scientific and Currency tabs reference panels through `aria-controls`
-     before those panels exist, because a mode is mounted on its first visit.
-  5. At 200% text size on a 390 px wide screen the tab labels overflow by about
-     12 px and the Simple display clips about 5 px of its height. Default and
-     150% text sizes are unaffected.
+  accessibility conformance.
 - Currency mode: exchange rates are the European Central Bank's daily reference
   rates for about 30 currencies, published once per working day. They are not
   real-time or tradable quotes, and over a weekend the rate date is the previous

@@ -50,39 +50,39 @@ function fn(
 
 /** The function keys in grid order (four columns). */
 export const functionKeys: readonly FunctionKeyDef[] = [
-  fn('sin', 'sin', 'sine', 'sin(', 'main', {
+  fn('sin', 'sin', 'sin sine', 'sin(', 'main', {
     label: 'sin⁻¹',
-    name: 'inverse sine',
+    name: 'sin⁻¹ inverse sine',
     text: 'sin⁻¹(',
   }),
-  fn('cos', 'cos', 'cosine', 'cos(', 'main', {
+  fn('cos', 'cos', 'cos cosine', 'cos(', 'main', {
     label: 'cos⁻¹',
-    name: 'inverse cosine',
+    name: 'cos⁻¹ inverse cosine',
     text: 'cos⁻¹(',
   }),
-  fn('tan', 'tan', 'tangent', 'tan(', 'main', {
+  fn('tan', 'tan', 'tan tangent', 'tan(', 'main', {
     label: 'tan⁻¹',
-    name: 'inverse tangent',
+    name: 'tan⁻¹ inverse tangent',
     text: 'tan⁻¹(',
   }),
-  fn('ln', 'ln', 'natural logarithm', 'ln('),
-  fn('log', 'log', 'logarithm base 10', 'log('),
-  fn('logb', 'logᵇ', 'logarithm with a chosen base', 'log('),
-  fn('pow', 'xʸ', 'power', '^'),
+  fn('ln', 'ln', 'ln natural logarithm', 'ln('),
+  fn('log', 'log', 'log logarithm base 10', 'log('),
+  fn('logb', 'logᵇ', 'logᵇ logarithm with a chosen base', 'log('),
+  fn('pow', 'xʸ', 'xʸ power', '^'),
   fn('sqrt', '√', 'square root', '√('),
-  fn('fact', 'x!', 'factorial', '!'),
+  fn('fact', 'x!', 'x! factorial', '!'),
   fn('pi', 'π', 'pi', 'π'),
-  fn('e', 'e', "Euler's number", 'e'),
+  fn('e', 'e', "e Euler's number", 'e'),
   fn('percent', '%', 'percent', '%'),
-  fn('pow10', '10ˣ', 'ten to the power', '10^'),
-  fn('powe', 'eˣ', 'e to the power', 'e^'),
-  fn('ans', 'Ans', 'previous answer', 'Ans'),
-  fn('sinh', 'sinh', 'hyperbolic sine', 'sinh(', 'more'),
-  fn('cosh', 'cosh', 'hyperbolic cosine', 'cosh(', 'more'),
-  fn('tanh', 'tanh', 'hyperbolic tangent', 'tanh(', 'more'),
+  fn('pow10', '10ˣ', '10ˣ ten to the power', '10^'),
+  fn('powe', 'eˣ', 'eˣ e to the power', 'e^'),
+  fn('ans', 'Ans', 'Ans previous answer', 'Ans'),
+  fn('sinh', 'sinh', 'sinh hyperbolic sine', 'sinh(', 'more'),
+  fn('cosh', 'cosh', 'cosh hyperbolic cosine', 'cosh(', 'more'),
+  fn('tanh', 'tanh', 'tanh hyperbolic tangent', 'tanh(', 'more'),
   fn('cbrt', '∛', 'cube root', '∛(', 'more'),
-  fn('abs', '|x|', 'absolute value', 'abs(', 'more'),
-  fn('log2', 'log₂', 'logarithm base 2', 'log2(', 'more'),
+  fn('abs', '|x|', '|x| absolute value', 'abs(', 'more'),
+  fn('log2', 'log₂', 'log₂ logarithm base 2', 'log2(', 'more'),
 ];
 
 /** The digits, operators and editing keys, in grid order (four columns). */
@@ -111,7 +111,7 @@ export const padKeys: readonly KeyDef[] = [
   { id: 'subtract', label: '−', name: 'subtract', action: insert('−'), variant: 'operator' },
   { id: '0', label: '0', name: '0', action: insert('0'), variant: 'digit' },
   { id: 'point', label: '.', name: 'decimal point', action: insert('.'), variant: 'digit' },
-  { id: 'clear', label: 'C', name: 'clear', action: { kind: 'clear' }, variant: 'operator' },
+  { id: 'clear', label: 'C', name: 'C clear', action: { kind: 'clear' }, variant: 'operator' },
   { id: 'add', label: '+', name: 'add', action: insert('+'), variant: 'operator' },
 ];
 

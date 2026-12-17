@@ -15,11 +15,11 @@ const k = (
 ): KeyDefinition => ({ key, label, name, variant });
 export const keys: readonly KeyDefinition[] = [
   k('percent', '%', 'percent'),
-  k('clearEntry', 'CE', 'clear entry'),
-  k('clear', 'C', 'clear all'),
+  k('clearEntry', 'CE', 'CE clear entry'),
+  k('clear', 'C', 'C clear all'),
   k('backspace', '⌫', 'backspace'),
-  k('reciprocal', '1/x', 'reciprocal'),
-  k('square', 'x²', 'square'),
+  k('reciprocal', '1/x', '1/x reciprocal'),
+  k('square', 'x²', 'x² square'),
   k('sqrt', '√', 'square root'),
   k('divide', '÷', 'divide', 'operator'),
   k('7', '7', '7', 'digit'),

@@ -9,10 +9,10 @@
   text-align: right;
 }
 
-.panel[data-updating='true'] .amount,
-.panel[data-updating='true'] .result,
-.panel[data-updating='true'] .rate {
-  opacity: 0.6;
+/* Keep the previous result legible. The explicit updating text and aria-busy
+ * distinguish it from a fresh result without reducing text contrast. */
+.panel[data-updating='true'] .dates {
+  font-weight: 500;
 }
 
 .amount {

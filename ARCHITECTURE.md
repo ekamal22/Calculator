@@ -738,7 +738,7 @@ a regression test:
 - **A result is never shown under other labels.** The result panel is drawn only
   from the response (its echoed amount, currencies, rate and dates), never from
   the form fields. While a request for different inputs is pending the previous
-  result stays visible, marked as updating (`aria-busy`, reduced emphasis, left out
+  result stays visible, marked as updating (`aria-busy`, explicit status text, left out
   of announcements); when the amount becomes invalid, an error arrives or the pair
   is changed to one with no result yet, the panel is cleared.
 - **Only the newest request may write.** Each request carries a sequence number.
@@ -759,8 +759,9 @@ a regression test:
   both.
 - **Display.** `format.ts` inserts thousands separators into the strings received
   and never parses, rounds or formats through `Intl`. The result readout is
-  mode-local because the shared `Display` is single-line and ellipsised, which
-  would clip a 20-digit amount.
+  mode-local because it presents the amount, result, rate and dates as a
+  single labelled group. It wraps long amounts; the shared `Display` now
+  wraps long calculator values as well.
 
 ### 5.6 Responsive design and accessibility
 
@@ -774,7 +775,12 @@ application grids use zero-minimum flexible columns; below 480 px, tabs share
 available width with reduced inline padding while preserving the 44 px minimum
 target. The integrated Chromium regression checks document width against the
 viewport and captures a screenshot and element dimensions on overflow.
-The display uses `font-variant-numeric: tabular-nums` and shrinks to fit.
+The display uses `font-variant-numeric: tabular-nums`, reduces font size for
+long values and wraps when needed rather than clipping. At enlarged text
+sizes, tabs and keypad labels can wrap while grid tracks stay within the
+available width. Empty hidden tab panel containers exist from the first render
+so each tab's `aria-controls` resolves, while mode content still loads only
+on first visit.
 
 Accessibility is built in, not added: semantic buttons, a tablist with roving
 tabindex, an `aria-live="polite"` region for results, `role="alert"` for
@@ -1113,7 +1119,10 @@ record measurements and artifact links. The documentation-only revision
 (`cf98269`) did not change the verified application or tests and also passed
 all four jobs in
 [run 50019070164](https://github.com/ekamal22/Calculator/actions/runs/50019070164),
-which is the latest CI run recorded here.
+followed by the documentation-only commit `7dd9213`, which passed
+[run 50028803140](https://github.com/ekamal22/Calculator/actions/runs/50028803140).
+These runs precede the accessibility follow-up; its CI run records the new
+regression results.
 
 Outside CI, 7,732 local checks passed with zero failures against the production
 image: Chrome 158 touch emulation (4,584), WebKit 26.6 touch emulation (2,768,
@@ -1192,10 +1201,11 @@ verification notes and does not block a milestone.
 | D47 | The provider payload is validated strictly: status 200, base EUR, parseable date, positive decimals read with `UseNumber`, at most 1 MiB; the names call is optional | Trusting the payload | A bad payload must never replace a good snapshot or reach `float64`; missing names are cosmetic. |
 | D48 | Currency is a form mode: reducer plus hooks, 300 ms debounce for typing and immediate sends for discrete actions, a sequence number so only the newest request writes, results drawn from the response and never from the form fields, quiet while hidden | Comparing echoed inputs alone; deriving labels from the form | With inputs A, B, A the first answer for A still matches the form, so only a sequence number stops it overwriting the newer answer; labels from the response make an old result under new labels impossible. |
 | D49 | Thousands separators are inserted by a small string helper; no `Intl` | `Intl.NumberFormat` on the result string | `Intl` would round in the browser and varies with the ICU build; the service already rounded. |
-| D50 | The Currency result readout is mode-local and wraps | The shared `Display` | `Display` is single-line and ellipsised, so a 20-digit amount would be clipped; a shared edit would collide with the other mode. |
+| D50 | The Currency result readout is mode-local and wraps | The shared `Display` | At the time of integration the shared display clipped long values; a shared edit would collide with the other mode. D54 also makes the shared display wrap. |
 | D51 | Shared seams are built before the parallel phase (section 7.5): `fakeServices`, `forState`, the fixture registry, `features(env)`, import marker lines | Each mode edits the shared helpers and lists as it needs | Removes every shared-file edit that two parallel modes would otherwise make to the same lines. Implemented in the baseline. |
 | D52 | Final combined verification runs in CI with evidence tied to the tested commit | Repeating every gate manually | Reproducible cross-platform checks, separate live-provider results and downloadable coverage without committing generated reports. |
 | D53 | Shared grids use zero-minimum columns and narrow-screen tabs reduce inline padding and share available width | Hiding horizontal overflow or reducing minimum touch targets | Resolves the 320 px overflow while preserving touch target sizing; the browser test retains its overflow assertion and captures diagnostics. |
+| D54 | Visible abbreviations in accessible names, explicit updating text at full contrast, permanent hidden panel containers and wrapping at enlarged text sizes | Dimming text, dangling panel references or clipping labels | Addresses the five local QA findings while retaining lazy mode content, exact calculations and keyboard operation. Regression checks exercise the 390 px viewport at 200% root text size. |
 
 D43 to D50 were implemented and verified on the Currency branch before
 integration; D51 was implemented and verified in Commit 1. All are present in
@@ -1238,14 +1248,9 @@ in [run 50014085583](https://github.com/ekamal22/Calculator/actions/runs/5001408
   physical Android phone and in browser emulation (WebKit emulation is not
   Safari); no iOS device was tested. Full accessibility conformance is not
   claimed and personal acceptance is pending.
-- Five minor findings from that verification are unresolved: the Scientific
-  "Back" key and several abbreviated keys (CE, 1/x, ln, sinh, log₂) have
-  accessible names that do not contain their visible labels; the dimmed
-  "updating" result in Currency mode has a contrast of about 2.8:1 (light) and
-  3.8:1 (dark); the Scientific and Currency tabs reference their panels through
-  `aria-controls` before a mode is first mounted; and at 200% text size on a
-  390 px screen the tab labels overflow by about 12 px and the Simple display
-  clips about 5 px. The [README](README.md#known-limitations) gives details.
+- The earlier physical Android and WebKit emulation runs preceded the
+  targeted accessibility correction. Their results are historical, not a
+  claim of repeated physical verification on this revision.
 
 ## 12. Implementation status
 

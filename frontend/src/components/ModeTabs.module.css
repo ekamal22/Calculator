@@ -1,5 +1,6 @@
 .tabs {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   padding: var(--space-1);
   border-radius: var(--radius-md);
@@ -8,7 +9,7 @@
 }
 
 .tab {
-  min-width: var(--key-size);
+  min-width: min(100%, var(--key-size));
   min-height: var(--key-size);
   padding: 0 var(--space-4);
   border: 0;
@@ -16,6 +17,7 @@
   background: transparent;
   color: var(--color-text);
   font-weight: 500;
+  overflow-wrap: anywhere;
   transition: background var(--motion-base);
 }
 
@@ -30,7 +32,7 @@
 
 @media (max-width: 479px) {
   .tab {
-    flex: 1;
+    flex: 1 1 0;
     padding-inline: var(--space-1);
   }
 }

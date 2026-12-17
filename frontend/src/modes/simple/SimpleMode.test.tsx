@@ -39,6 +39,13 @@ describe('Simple mode', () => {
     await waitFor(() => expect(display()).toHaveTextContent('3'));
     await expectNoAxeViolations(container);
   });
+  it('includes visible abbreviations in accessible key names', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'CE clear entry' })).toHaveTextContent('CE');
+    expect(screen.getByRole('button', { name: 'C clear all' })).toHaveTextContent('C');
+    expect(screen.getByRole('button', { name: '1/x reciprocal' })).toHaveTextContent('1/x');
+    expect(screen.getByRole('button', { name: 'x² square' })).toHaveTextContent('x²');
+  });
   it('does not intercept native keyboard activation', async () => {
     setup();
     const user = userEvent.setup();

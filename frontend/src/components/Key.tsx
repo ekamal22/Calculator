@@ -9,7 +9,7 @@ export interface KeyProps extends Omit<
 > {
   /** What the key shows. */
   label: ReactNode;
-  /** The accessible name, for example "natural logarithm" for the key labelled ln. */
+  /** The accessible name, for example "ln natural logarithm" for the key labelled ln. */
   name: string;
   variant?: KeyVariant;
   onPress: () => void;

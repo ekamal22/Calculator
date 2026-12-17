@@ -82,7 +82,7 @@ export default function ScientificMode({ active }: ModeProps) {
         <div role="group" aria-label="Angle unit" className={styles['segment']}>
           <ToolButton
             label="DEG"
-            name="Degrees"
+            name="DEG Degrees"
             pressed={state.angleUnit === 'degrees'}
             onPress={() => {
               setAngleUnit('degrees');
@@ -90,7 +90,7 @@ export default function ScientificMode({ active }: ModeProps) {
           />
           <ToolButton
             label="RAD"
-            name="Radians"
+            name="RAD Radians"
             pressed={state.angleUnit === 'radians'}
             onPress={() => {
               setAngleUnit('radians');
@@ -99,7 +99,7 @@ export default function ScientificMode({ active }: ModeProps) {
         </div>
         <ToolButton
           label="Inv"
-          name="Inverse functions"
+          name="Inv Inverse functions"
           pressed={state.inverse}
           onPress={toggleInverse}
         />
@@ -187,7 +187,7 @@ export default function ScientificMode({ active }: ModeProps) {
             })}
             <Key
               label={showMore ? 'Back' : 'More'}
-              name={showMore ? 'Main functions' : 'More functions'}
+              name={showMore ? 'Back to main functions' : 'More functions'}
               variant="function"
               className={styles['moreToggle']}
               onPress={() => {
