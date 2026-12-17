@@ -1,0 +1,56 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.segment {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.field {
+  display: grid;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--key-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-display-bg);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-error-text);
+}
+
+.keys {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Narrow screens page the function keys: main keys, or the extra six behind More. */
+@media (max-width: 479px) {
+  .functions[data-more='false'] [data-page='more'],
+  .functions[data-more='true'] [data-page='main'] {
+    display: none;
+  }
+}
+
+/* From 480px the function and digit panels sit side by side and every function key shows. */
+@media (min-width: 480px) {
+  .keys {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .moreToggle {
+    display: none;
+  }
+}

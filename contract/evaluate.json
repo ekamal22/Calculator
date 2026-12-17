@@ -1,0 +1,658 @@
+{
+  "description": "Scientific mode evaluate endpoint. Read by the backend handler tests and the frontend API client tests.",
+  "method": "POST",
+  "path": "/api/v1/evaluate",
+  "cases": [
+    {
+      "name": "spec example",
+      "request": {
+        "expression": "2 * (3 + 4)^2 - log(1000)",
+        "angleUnit": "degrees"
+      },
+      "status": 200,
+      "response": {
+        "expression": "2 * (3 + 4)^2 - log(1000)",
+        "angleUnit": "degrees",
+        "result": "95",
+        "exact": "95"
+      }
+    },
+    {
+      "name": "default angle unit is degrees",
+      "request": {
+        "expression": "sin(30)"
+      },
+      "status": 200,
+      "response": {
+        "expression": "sin(30)",
+        "angleUnit": "degrees",
+        "result": "0.5",
+        "exact": "1/2"
+      }
+    },
+    {
+      "name": "decimal addition is exact",
+      "request": {
+        "expression": "0.1 + 0.2"
+      },
+      "status": 200,
+      "response": {
+        "expression": "0.1 + 0.2",
+        "angleUnit": "degrees",
+        "result": "0.3",
+        "exact": "3/10"
+      }
+    },
+    {
+      "name": "one third keeps its exact value",
+      "request": {
+        "expression": "1/3"
+      },
+      "status": 200,
+      "response": {
+        "expression": "1/3",
+        "angleUnit": "degrees",
+        "result": "0.333333333333333",
+        "exact": "1/3"
+      }
+    },
+    {
+      "name": "one third times three is one",
+      "request": {
+        "expression": "1/3*3"
+      },
+      "status": 200,
+      "response": {
+        "expression": "1/3*3",
+        "angleUnit": "degrees",
+        "result": "1",
+        "exact": "1"
+      }
+    },
+    {
+      "name": "ans continues from the exact value",
+      "request": {
+        "expression": "ans*3",
+        "ans": "1/3"
+      },
+      "status": 200,
+      "response": {
+        "expression": "ans*3",
+        "angleUnit": "degrees",
+        "result": "1",
+        "exact": "1"
+      }
+    },
+    {
+      "name": "ans accepts a decimal string",
+      "request": {
+        "expression": "ans+1",
+        "ans": "0.5"
+      },
+      "status": 200,
+      "response": {
+        "expression": "ans+1",
+        "angleUnit": "degrees",
+        "result": "1.5",
+        "exact": "3/2"
+      }
+    },
+    {
+      "name": "ans accepts a JSON number",
+      "request": {
+        "expression": "ans*2",
+        "ans": 0.25
+      },
+      "status": 200,
+      "response": {
+        "expression": "ans*2",
+        "angleUnit": "degrees",
+        "result": "0.5",
+        "exact": "1/2"
+      }
+    },
+    {
+      "name": "ans defaults to zero",
+      "request": {
+        "expression": "ans"
+      },
+      "status": 200,
+      "response": {
+        "expression": "ans",
+        "angleUnit": "degrees",
+        "result": "0",
+        "exact": "0"
+      }
+    },
+    {
+      "name": "nothing is snapped",
+      "request": {
+        "expression": "1/3 - 0.333333333333333"
+      },
+      "status": 200,
+      "response": {
+        "expression": "1/3 - 0.333333333333333",
+        "angleUnit": "degrees",
+        "result": "3.33333333333333e-16",
+        "exact": "1/3000000000000000"
+      }
+    },
+    {
+      "name": "exact power",
+      "request": {
+        "expression": "(1/3)^2"
+      },
+      "status": 200,
+      "response": {
+        "expression": "(1/3)^2",
+        "angleUnit": "degrees",
+        "result": "0.111111111111111",
+        "exact": "1/9"
+      }
+    },
+    {
+      "name": "arbitrary base logarithm",
+      "request": {
+        "expression": "log(8, 2)"
+      },
+      "status": 200,
+      "response": {
+        "expression": "log(8, 2)",
+        "angleUnit": "degrees",
+        "result": "3",
+        "exact": "3"
+      }
+    },
+    {
+      "name": "logarithm of a fraction is exact",
+      "request": {
+        "expression": "log(1/8, 2)"
+      },
+      "status": 200,
+      "response": {
+        "expression": "log(1/8, 2)",
+        "angleUnit": "degrees",
+        "result": "-3",
+        "exact": "-3"
+      }
+    },
+    {
+      "name": "exact rational power",
+      "request": {
+        "expression": "8^(1/3)"
+      },
+      "status": 200,
+      "response": {
+        "expression": "8^(1/3)",
+        "angleUnit": "degrees",
+        "result": "2",
+        "exact": "2"
+      }
+    },
+    {
+      "name": "irrational result",
+      "request": {
+        "expression": "sqrt(2)"
+      },
+      "status": 200,
+      "response": {
+        "expression": "sqrt(2)",
+        "angleUnit": "degrees",
+        "result": "1.4142135623731",
+        "exact": "14142135623730951/10000000000000000"
+      }
+    },
+    {
+      "name": "degrees special angle",
+      "request": {
+        "expression": "sin(30)",
+        "angleUnit": "degrees"
+      },
+      "status": 200,
+      "response": {
+        "expression": "sin(30)",
+        "angleUnit": "degrees",
+        "result": "0.5",
+        "exact": "1/2"
+      }
+    },
+    {
+      "name": "radians sin of pi is zero",
+      "request": {
+        "expression": "sin(pi)",
+        "angleUnit": "radians"
+      },
+      "status": 200,
+      "response": {
+        "expression": "sin(pi)",
+        "angleUnit": "radians",
+        "result": "0",
+        "exact": "0"
+      }
+    },
+    {
+      "name": "radians cos of half pi is zero",
+      "request": {
+        "expression": "cos(pi/2)",
+        "angleUnit": "radians"
+      },
+      "status": 200,
+      "response": {
+        "expression": "cos(pi/2)",
+        "angleUnit": "radians",
+        "result": "0",
+        "exact": "0"
+      }
+    },
+    {
+      "name": "inverse in degrees",
+      "request": {
+        "expression": "asin(0.5)",
+        "angleUnit": "degrees"
+      },
+      "status": 200,
+      "response": {
+        "expression": "asin(0.5)",
+        "angleUnit": "degrees",
+        "result": "30",
+        "exact": "30"
+      }
+    },
+    {
+      "name": "factorial",
+      "request": {
+        "expression": "5!"
+      },
+      "status": 200,
+      "response": {
+        "expression": "5!",
+        "angleUnit": "degrees",
+        "result": "120",
+        "exact": "120"
+      }
+    },
+    {
+      "name": "percent",
+      "request": {
+        "expression": "50%"
+      },
+      "status": 200,
+      "response": {
+        "expression": "50%",
+        "angleUnit": "degrees",
+        "result": "0.5",
+        "exact": "1/2"
+      }
+    },
+    {
+      "name": "precedence",
+      "request": {
+        "expression": "-2^2"
+      },
+      "status": 200,
+      "response": {
+        "expression": "-2^2",
+        "angleUnit": "degrees",
+        "result": "-4",
+        "exact": "-4"
+      }
+    },
+    {
+      "name": "implicit multiplication",
+      "request": {
+        "expression": "8/2(2+2)"
+      },
+      "status": 200,
+      "response": {
+        "expression": "8/2(2+2)",
+        "angleUnit": "degrees",
+        "result": "16",
+        "exact": "16"
+      }
+    },
+    {
+      "name": "scientific notation result",
+      "request": {
+        "expression": "1.5e30"
+      },
+      "status": 200,
+      "response": {
+        "expression": "1.5e30",
+        "angleUnit": "degrees",
+        "result": "1.5e+30",
+        "exact": "1500000000000000000000000000000"
+      }
+    },
+    {
+      "name": "division by zero",
+      "request": {
+        "expression": "5 / 0"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "DIVISION_BY_ZERO",
+          "message": "Cannot divide by zero",
+          "position": 2
+        }
+      }
+    },
+    {
+      "name": "domain error",
+      "request": {
+        "expression": "sqrt(-1)"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "DOMAIN_ERROR",
+          "message": "Square root is not defined for negative numbers",
+          "position": 0
+        }
+      }
+    },
+    {
+      "name": "tangent undefined",
+      "request": {
+        "expression": "tan(pi/2)",
+        "angleUnit": "radians"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "DOMAIN_ERROR",
+          "message": "The tangent is undefined at this angle",
+          "position": 0
+        }
+      }
+    },
+    {
+      "name": "out of range",
+      "request": {
+        "expression": "10 ^ 308"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "OUT_OF_RANGE",
+          "message": "Result is too large or too small to represent",
+          "position": 3
+        }
+      }
+    },
+    {
+      "name": "syntax error has a position",
+      "request": {
+        "expression": "1 + 2)"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "SYNTAX_ERROR",
+          "message": "Unexpected ')' at position 5",
+          "position": 5
+        }
+      }
+    },
+    {
+      "name": "unmatched parenthesis",
+      "request": {
+        "expression": "(1 + 2"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "SYNTAX_ERROR",
+          "message": "Unmatched '(' at position 0",
+          "position": 0
+        }
+      }
+    },
+    {
+      "name": "unknown identifier",
+      "request": {
+        "expression": "foo(2)"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "UNKNOWN_IDENTIFIER",
+          "message": "Unknown function or constant 'foo' at position 0",
+          "position": 0
+        }
+      }
+    },
+    {
+      "name": "wrong argument count",
+      "request": {
+        "expression": "log(8, 2, 3)"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "SYNTAX_ERROR",
+          "message": "log needs 1 or 2 arguments at position 0",
+          "position": 0
+        }
+      }
+    },
+    {
+      "name": "empty expression",
+      "request": {
+        "expression": ""
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "SYNTAX_ERROR",
+          "message": "Enter an expression",
+          "position": 0
+        }
+      }
+    },
+    {
+      "name": "invalid base",
+      "request": {
+        "expression": "log(8, 1)"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "DOMAIN_ERROR",
+          "message": "Logarithm base must be positive and not 1",
+          "position": 0
+        }
+      }
+    },
+    {
+      "name": "invalid angle unit",
+      "request": {
+        "expression": "sin(1)",
+        "angleUnit": "gradians"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_ANGLE_UNIT",
+          "message": "angleUnit must be \"degrees\" or \"radians\""
+        }
+      }
+    },
+    {
+      "name": "invalid ans",
+      "request": {
+        "expression": "ans",
+        "ans": "abc"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_OPERAND",
+          "message": "Not a valid number"
+        }
+      }
+    },
+    {
+      "name": "missing expression",
+      "request": {
+        "angleUnit": "degrees"
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "Field \"expression\" is required"
+        }
+      }
+    },
+    {
+      "name": "unknown field",
+      "request": {
+        "expression": "1",
+        "extra": 1
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "Unknown field \"extra\""
+        }
+      }
+    },
+    {
+      "name": "expression of the wrong type",
+      "request": {
+        "expression": 12
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "Field \"expression\" has the wrong type"
+        }
+      }
+    },
+    {
+      "name": "keypad notation: times and divide by pi",
+      "request": {
+        "expression": "2 × π ÷ π"
+      },
+      "status": 200,
+      "response": {
+        "expression": "2 × π ÷ π",
+        "angleUnit": "degrees",
+        "result": "2",
+        "exact": "2"
+      }
+    },
+    {
+      "name": "keypad notation: minus sign and divide",
+      "request": {
+        "expression": "10 ÷ 4 − 1"
+      },
+      "status": 200,
+      "response": {
+        "expression": "10 ÷ 4 − 1",
+        "angleUnit": "degrees",
+        "result": "1.5",
+        "exact": "3/2"
+      }
+    },
+    {
+      "name": "keypad notation: square and cube root",
+      "request": {
+        "expression": "√(16) + ∛(27)"
+      },
+      "status": 200,
+      "response": {
+        "expression": "√(16) + ∛(27)",
+        "angleUnit": "degrees",
+        "result": "7",
+        "exact": "7"
+      }
+    },
+    {
+      "name": "keypad notation: inverse sine",
+      "request": {
+        "expression": "sin⁻¹(0.5)"
+      },
+      "status": 200,
+      "response": {
+        "expression": "sin⁻¹(0.5)",
+        "angleUnit": "degrees",
+        "result": "30",
+        "exact": "30"
+      }
+    },
+    {
+      "name": "keypad notation: sin of pi in radians",
+      "request": {
+        "expression": "sin(π)",
+        "angleUnit": "radians"
+      },
+      "status": 200,
+      "response": {
+        "expression": "sin(π)",
+        "angleUnit": "radians",
+        "result": "0",
+        "exact": "0"
+      }
+    },
+    {
+      "name": "keypad notation: pi over two in radians",
+      "request": {
+        "expression": "cos(π ÷ 2)",
+        "angleUnit": "radians"
+      },
+      "status": 200,
+      "response": {
+        "expression": "cos(π ÷ 2)",
+        "angleUnit": "radians",
+        "result": "0",
+        "exact": "0"
+      }
+    },
+    {
+      "name": "keypad notation: Ans",
+      "request": {
+        "expression": "Ans × 3",
+        "ans": "1/3"
+      },
+      "status": 200,
+      "response": {
+        "expression": "Ans × 3",
+        "angleUnit": "degrees",
+        "result": "1",
+        "exact": "1"
+      }
+    },
+    {
+      "name": "keypad notation: error position counts symbols",
+      "request": {
+        "expression": "π × π + foo"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "UNKNOWN_IDENTIFIER",
+          "message": "Unknown function or constant 'foo' at position 8",
+          "position": 8
+        }
+      }
+    },
+    {
+      "name": "keypad notation: root needs parentheses",
+      "request": {
+        "expression": "√9"
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "SYNTAX_ERROR",
+          "message": "Expected '(' after '√' at position 0",
+          "position": 0
+        }
+      }
+    }
+  ]
+}

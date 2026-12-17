@@ -1,0 +1,13 @@
+.git
+.gitignore
+**/node_modules
+frontend/dist
+frontend/coverage
+backend/bin
+backend/coverage.out
+backend/coverage.html
+**/*.exe
+**/*.log
+*.md
+Dockerfile
+.dockerignore

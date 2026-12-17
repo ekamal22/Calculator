@@ -1,0 +1,114 @@
+/*
+ * Design tokens shared by every mode. Modes use these custom properties and
+ * never hard-code a colour, size or duration.
+ *
+ * Colour roles come in two schemes that follow the system preference. Every
+ * text and background pair below meets WCAG 2.2 AA (4.5:1); a unit test reads
+ * this file and checks the pairs, so a change that breaks contrast fails.
+ *
+ * Breakpoints cannot be custom properties inside media queries, so the one
+ * breakpoint is fixed here and used literally in the CSS Modules:
+ *   480px  below: the calculator fills the width and Scientific pages its
+ *          function keys behind a More key. From 480px: a centred card, the
+ *          Scientific function and digit panels side by side, every key shown.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Colour roles: light */
+  --color-bg: #eef1f6;
+  --color-surface: #ffffff;
+  --color-text: #12161d;
+  --color-text-muted: #4a5465;
+  --color-border: #aeb7c6;
+  --color-display-bg: #f7f9fc;
+  --color-key-digit-bg: #e9edf4;
+  --color-key-digit-text: #12161d;
+  --color-key-operator-bg: #d3dcf0;
+  --color-key-operator-text: #14214d;
+  --color-key-function-bg: #dde3ee;
+  --color-key-function-text: #1c2740;
+  --color-key-accent-bg: #1d4ed8;
+  --color-key-accent-text: #ffffff;
+  --color-key-pressed-bg: #1d4ed8;
+  --color-key-pressed-text: #ffffff;
+  --color-error-bg: #fdeceb;
+  --color-error-text: #8f1d17;
+  --color-notice-bg: #fff4d6;
+  --color-notice-text: #5c4300;
+  --color-focus: #1d4ed8;
+  --color-link: #1b4bc4;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  /* Radii */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+
+  /* Type scale */
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.75rem;
+  --text-display: 2.25rem;
+
+  /* Sizes */
+  --key-size: 2.75rem; /* 44px: the minimum touch target */
+  --key-height: 3rem;
+  --focus-ring: 0.1875rem;
+  --card-max-width: 46rem;
+
+  /* Motion: 150ms at most (PRD 6.6); removed under prefers-reduced-motion */
+  --motion-fast: 100ms;
+  --motion-base: 150ms;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.08), 0 8px 24px rgb(15 23 42 / 0.08);
+  --shadow-key: 0 1px 0 rgb(15 23 42 / 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0e1116;
+    --color-surface: #191d25;
+    --color-text: #e8ebf1;
+    --color-text-muted: #aab2c2;
+    --color-border: #4a5367;
+    --color-display-bg: #12151b;
+    --color-key-digit-bg: #272d39;
+    --color-key-digit-text: #e8ebf1;
+    --color-key-operator-bg: #33405e;
+    --color-key-operator-text: #dfe7ff;
+    --color-key-function-bg: #212631;
+    --color-key-function-text: #d2d9e8;
+    --color-key-accent-bg: #8aaeff;
+    --color-key-accent-text: #0a1020;
+    --color-key-pressed-bg: #8aaeff;
+    --color-key-pressed-text: #0a1020;
+    --color-error-bg: #3b1b19;
+    --color-error-text: #ffbdb5;
+    --color-notice-bg: #3a2f10;
+    --color-notice-text: #ffe29a;
+    --color-focus: #9db9ff;
+    --color-link: #9db9ff;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
+    --shadow-key: 0 1px 0 rgb(0 0 0 / 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
+}

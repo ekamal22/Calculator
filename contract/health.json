@@ -1,0 +1,14 @@
+{
+  "description": "Liveness endpoint. Read by the backend handler tests and the frontend API client tests.",
+  "method": "GET",
+  "path": "/api/v1/health",
+  "cases": [
+    {
+      "name": "service is healthy",
+      "status": 200,
+      "response": {
+        "status": "ok"
+      }
+    }
+  ]
+}
