@@ -141,7 +141,7 @@ with sync_playwright() as p:
                     expect(panel).to_contain_text("233.56 EUR")
                     ratios = panel.evaluate(r"""panel => {
                         const luminance = value => {
-                            const rgb = value.match(/\\d+(?:\\.\\d+)?/g).slice(0, 3)
+                            const rgb = value.match(/\d+(?:\.\d+)?/g).slice(0, 3)
                                 .map(Number).map(c => c / 255)
                                 .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
                             return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
