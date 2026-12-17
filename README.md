@@ -5,10 +5,13 @@ and **Currency**. A React and TypeScript frontend calls a Go REST service that
 performs every calculation.
 
 > **Project status:** All three modes are implemented and integrated. Combined
-> automated verification passed on the [verified application baseline](https://github.com/ekamal22/Calculator/actions/runs/50014085583).
-> Physical touch-device testing, actual screen-reader testing and personal
-> acceptance remain pending. See [PRD.md](PRD.md) and
-> [ARCHITECTURE.md](ARCHITECTURE.md) for requirements and architecture.
+> automated verification passed in [CI run 50019070164](https://github.com/ekamal22/Calculator/actions/runs/50019070164),
+> and 7,732 local browser, emulation and physical Android checks passed with
+> zero failures. Five minor accessibility and layout findings remain open (see
+> [Known limitations](#known-limitations)). Testing on an iOS device, actual
+> screen-reader testing and personal acceptance remain pending. See
+> [PRD.md](PRD.md) and [ARCHITECTURE.md](ARCHITECTURE.md) for requirements and
+> architecture.
 
 The application is delivered in three milestones, in this order:
 
@@ -49,7 +52,7 @@ provider is briefly unreachable.
 
 **Across the app.** Responsive from 320 px phones to desktops, light and dark
 themes that follow the system, keyboard operation and screen-reader semantics
-in every mode. Actual screen-reader use remains unverified.
+in every mode. Actual screen-reader use has not been tested.
 
 ## Technology
 
@@ -217,8 +220,6 @@ status mapping are in [ARCHITECTURE.md, section 6](ARCHITECTURE.md#6-api-contrac
 | `POST /operations` | One named operation on numbers | Implemented (M2) |
 | `GET /currencies` | Supported currencies | Implemented (M3) |
 | `POST /convert` | Convert an amount | Implemented (M3) |
-
-`POST /operations` is not built yet and answers `404 NOT_FOUND`.
 
 ### Numbers and precision
 
@@ -423,10 +424,12 @@ not final combined results.
 
 ### Integrated verification results
 
-Measured on 2026-12-17 in [CI run 50014085583](https://github.com/ekamal22/Calculator/actions/runs/50014085583)
-at commit [`e536e05`](https://github.com/ekamal22/Calculator/commit/e536e05d1c7673176c8524714350cfde3fe4e386).
-All four jobs passed. This is the verified application baseline for the
-subsequent documentation-only revision; the later revision has its own CI run.
+Measured on 2026-12-17 in [CI run 50019070164](https://github.com/ekamal22/Calculator/actions/runs/50019070164)
+at commit [`cf98269`](https://github.com/ekamal22/Calculator/commit/cf98269d049bacef83d4f8342aeaea53f45484cc).
+All four jobs passed. The application source, tests, dependencies and CI
+configuration are identical to commit `e536e05`, which passed all four jobs in
+[CI run 50014085583](https://github.com/ekamal22/Calculator/actions/runs/50014085583);
+the two commits differ only in README.md, ARCHITECTURE.md and PRD.md.
 
 | Check | Result |
 |---|---|
@@ -435,25 +438,56 @@ subsequent documentation-only revision; the later revision has its own CI run.
 | Frontend tests | 585 of 585 pass across 22 files |
 | Frontend coverage | Statements 96.82%, branches 92.83%, functions 99%, lines 99.23% |
 | Quality gates | Go formatting, vet, Linux race tests, frontend lint, type check, formatting and production build pass |
-| Fuzzing (Linux) | 2,034,853 combined executions across two 30-second runs, no failures |
+| Fuzzing (Linux) | 2,992,757 combined executions across two 30-second runs, no failures (2,034,853 in the earlier run) |
 | Production Docker | Build, non-root runtime and health checks pass |
 | HTTP acceptance | Scientific, Simple and Currency suites pass with zero failures |
 | Provider resilience | Native and Docker outage/recovery tests pass; 40 concurrent expired-cache requests trigger one upstream refresh |
 | Live provider | Frankfurter connectivity and currency acceptance pass |
 | Chromium smoke tests | All three modes at 320, 768 and 1280 px, light and dark: 18 mode/viewport/theme combinations pass, no horizontal overflow |
+| GitHub Actions | 4 of 4 jobs passed |
 
 All N-12 coverage targets are met: each specified backend package exceeds
 90% and overall frontend statements exceed 85%.
 
 Downloadable evidence from this run:
 
-- [Ubuntu coverage](https://github.com/ekamal22/Calculator/actions/runs/50014085583/artifacts/17097028903)
-- [Windows coverage](https://github.com/ekamal22/Calculator/actions/runs/50014085583/artifacts/17096228577)
-- [Docker, HTTP and browser verification (18 screenshots)](https://github.com/ekamal22/Calculator/actions/runs/50014085583/artifacts/17097955281)
+- [Ubuntu coverage](https://github.com/ekamal22/Calculator/actions/runs/50019070164/artifacts/17098113837)
+- [Windows coverage](https://github.com/ekamal22/Calculator/actions/runs/50019070164/artifacts/17099428354)
+- [Docker, HTTP and browser verification](https://github.com/ekamal22/Calculator/actions/runs/50019070164/artifacts/17098039716)
 
 GitHub may require sign-in to download artifacts. These archives are retained
-until 2027-03-17; the latest [CI workflow](https://github.com/ekamal22/Calculator/actions/workflows/ci.yml)
+until 2027-03-17, as are those of the earlier run; the latest
+[CI workflow](https://github.com/ekamal22/Calculator/actions/workflows/ci.yml)
 also provides reports for subsequent runs.
+
+### Local browser and device checks
+
+Run on 2026-12-17 against the production Docker image built from commit
+`cf98269`. These are local checks, separate from the CI evidence above.
+
+| Verification method | Scope | Result |
+|---|---|---|
+| Chrome 158 touch emulation (Playwright) | 10 profiles (Android phones, iPhone-sized and iPad-sized viewports, device pixel ratios 1, 2 and 3), portrait and landscape, light and dark, all three modes | 4,584 checks, zero failures |
+| WebKit 26.6 touch emulation (Playwright) | 6 profiles (iPhone SE-sized, iPhone 13-sized, iPad Mini-sized, 320 px, device pixel ratios 2 and 3), portrait and landscape, light and dark, all three modes | 2,768 checks, zero failures |
+| Physical Xiaomi Redmi Note 13 Pro, Android 16, Chrome 158 | Real touches sent over USB debugging, portrait and landscape, 234 taps | 380 checks, zero failures |
+| Total extended verification | | 7,732 checks, zero failures |
+
+Each run checks horizontal overflow, 44 px minimum touch targets, overlapping
+or covered controls, clipped text, mode switching, state preservation across
+modes, a long expression and result, a 15-digit currency amount with long
+currency names, and validation messages. On the phone, the dark scheme was
+forced through DevTools in two of the four runs because its Chrome reported the
+light scheme.
+
+WebKit emulation uses the WebKit engine in Playwright. It is not Safari and does
+not replace testing in Safari on an iOS device. Physical Android testing was
+completed. Testing on an iOS device and with a real screen reader was not
+performed.
+
+These automated checks passed. Separately, five minor accessibility and
+responsive-layout findings from the same verification remain unresolved and are
+listed under [Known limitations](#known-limitations). The results do not claim
+full accessibility conformance, and personal acceptance is pending.
 
 ## Continuous integration
 
@@ -470,7 +504,7 @@ verification artifacts. These include HTML coverage, Go profiles, frontend
 coverage summaries, HTTP logs and screenshots at 320, 768 and 1280 pixels in
 both colour schemes. The integrated results above are tied to their tested
 commit. Automated browser smoke tests do not replace personal visual
-acceptance or testing with a physical touch device or screen reader.
+acceptance, testing on an iOS device or testing with a screen reader.
 
 To reproduce the HTTP checks locally, start the application and run the scripts
 in `tests/verification/` against its base URL. The outage runner takes a built
@@ -551,8 +585,24 @@ Every decision with its alternatives is in the
   in 192-bit arithmetic and keep 34 digits.
 - `√` and `∛` are function names and need parentheses (`√(9)`, not `√9`).
 - Accessibility was checked with axe-core, the browser accessibility tree and
-  keyboard runs. It has not been tried with a real screen reader or on a
-  physical touch device.
+  keyboard runs. It has not been tried with a real screen reader. Touch
+  behaviour was checked on one physical Android phone and in browser
+  emulation; no iOS device or Safari was tested. This is not a claim of full
+  accessibility conformance. Five minor findings from that verification are
+  unresolved:
+  1. The Scientific "Back" key, shown on narrow screens, has the accessible name
+     "Main functions", which does not contain its visible text (WCAG 2.5.3).
+  2. Abbreviated and symbol keys such as CE, 1/x, ln, sinh and log₂ have
+     accessible names ("clear entry", "natural logarithm") that do not contain
+     the visible label (WCAG 2.5.3; reported by axe-core).
+  3. While Currency mode shows the previous result as updating, its dimmed text
+     has a contrast of about 2.8:1 in the light scheme and 3.8:1 in the dark
+     scheme instead of 4.5:1. The state lasts only while a request is pending.
+  4. The Scientific and Currency tabs reference panels through `aria-controls`
+     before those panels exist, because a mode is mounted on its first visit.
+  5. At 200% text size on a 390 px wide screen the tab labels overflow by about
+     12 px and the Simple display clips about 5 px of its height. Default and
+     150% text sizes are unaffected.
 - Currency mode: exchange rates are the European Central Bank's daily reference
   rates for about 30 currencies, published once per working day. They are not
   real-time or tradable quotes, and over a weekend the rate date is the previous

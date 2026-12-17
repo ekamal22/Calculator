@@ -622,7 +622,8 @@ what exists, and the checks below pass.
 
 [CI run 50014085583](https://github.com/ekamal22/Calculator/actions/runs/50014085583) passed all four jobs on application
 baseline `e536e05d1c7673176c8524714350cfde3fe4e386`. The subsequent
-documentation-only revision has its own CI run. See the
+documentation-only revision (`cf98269`) also passed all four jobs in
+[CI run 50019070164](https://github.com/ekamal22/Calculator/actions/runs/50019070164). See the
 [README integrated results](README.md#integrated-verification-results)
 for measured coverage and downloadable evidence.
 
@@ -632,13 +633,16 @@ for measured coverage and downloadable evidence.
 | Precision and REST acceptance | Exact continuation in both calculator modes; all three HTTP acceptance suites pass | Passed |
 | N-12 coverage targets | Backend domain packages 96.7%, 96.2%, 97.5%, 94.8%; frontend statements 96.82% | Passed |
 | G-4 and G-5 responsive layout and themes | Chromium smoke checks at 320, 768 and 1280 px in light and dark, all modes | Passed in tested browser |
-| G-6, X-13, X-15, S-10, S-14, C-12 and C-13 | Automated accessibility and keyboard checks; browser tab navigation and state preservation | Automated checks passed; actual screen-reader and manual walkthrough pending |
+| G-6, X-13, X-15, S-10, S-14, C-12 and C-13 | Keyboard, tab navigation, focus, live-region and hidden-mode checks; axe-core and ARIA inspection | Keyboard and tab checks passed; five minor findings unresolved (README, Known limitations); screen reader not tested |
 | Currency resilience and Docker | Native and container outage/recovery checks, concurrent refresh, live provider, non-root and health checks | Passed |
-| Physical touch-device use | No physical-device result recorded | Pending |
+| Browser touch emulation | Chrome 158: 4,584 checks; WebKit 26.6: 2,768 checks (WebKit emulation is not Safari) | Passed, zero failures |
+| Physical touch-device use | Redmi Note 13 Pro, Android 16, Chrome 158, real touches over USB debugging, portrait and landscape: 380 checks, 234 taps | Passed, zero failures; iOS device not tested |
+| Total extended verification | 7,732 checks across the three rows above; see the [README](README.md#local-browser-and-device-checks) | Zero failures |
 | Personal visual and functional acceptance | Separate from automated verification | Pending |
 
 The recorded automated results do not constitute personal acceptance or a
-claim of complete accessibility conformance.
+claim of complete accessibility conformance. Actual screen-reader testing and
+testing on an iOS device were not performed.
 
 ### 9.2 Cross-mode precision acceptance (P-3)
 
@@ -661,7 +665,7 @@ claim of complete accessibility conformance.
 | React frontend, TypeScript preferred | N-9, architecture section 5 | Strict `tsc` build |
 | Intuitive UI for input and results | Section 6, G-1, S-7, X-1 | Manual walkthrough, component tests |
 | Input validation and error handling (frontend) | G-3, S-8, X-14, C-8, C-11 | Component tests |
-| Responsive design with basic mobile support | G-4, section 6 | Chromium smoke checks at 320, 768 and 1280 px; physical-device check pending |
+| Responsive design with basic mobile support | G-4, section 6 | Chromium smoke checks at 320, 768 and 1280 px; one physical Android phone checked, iOS device not tested |
 | REST API | A-1 | Handler tests, manual requests |
 | Go backend | Architecture section 4 | Build and tests |
 | Endpoints for calculator operations | A-1, A-2 | Handler tests |

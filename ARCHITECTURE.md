@@ -1109,8 +1109,16 @@ uploaded as artifacts tied to the tested commit. All four jobs passed in
 [run 50014085583](https://github.com/ekamal22/Calculator/actions/runs/50014085583) on the integrated application baseline
 `e536e05d1c7673176c8524714350cfde3fe4e386`. The
 [README integrated verification results](README.md#integrated-verification-results)
-record measurements and artifact links. A documentation-only revision does
-not change the verified application or tests; its CI run is tracked separately.
+record measurements and artifact links. The documentation-only revision
+(`cf98269`) did not change the verified application or tests and also passed
+all four jobs in
+[run 50019070164](https://github.com/ekamal22/Calculator/actions/runs/50019070164),
+which is the latest CI run recorded here.
+
+Outside CI, 7,732 local checks passed with zero failures against the production
+image: Chrome 158 touch emulation (4,584), WebKit 26.6 touch emulation (2,768,
+which is not Safari) and one physical Android phone with Chrome 158 (380 checks,
+234 taps). The [README](README.md#local-browser-and-device-checks) lists the scope.
 
 ## 9. Build and deployment
 
@@ -1226,8 +1234,18 @@ in [run 50014085583](https://github.com/ekamal22/Calculator/actions/runs/5001408
   instances would each keep their own.
 - `%` in Scientific mode is a plain divide-by-100 by design.
 - Automated browser and accessibility checks do not establish actual
-  screen-reader speech or physical touch-device behaviour. Both remain
-  unverified, and personal acceptance is pending.
+  screen-reader speech, which was not tested. Touch behaviour was checked on one
+  physical Android phone and in browser emulation (WebKit emulation is not
+  Safari); no iOS device was tested. Full accessibility conformance is not
+  claimed and personal acceptance is pending.
+- Five minor findings from that verification are unresolved: the Scientific
+  "Back" key and several abbreviated keys (CE, 1/x, ln, sinh, log₂) have
+  accessible names that do not contain their visible labels; the dimmed
+  "updating" result in Currency mode has a contrast of about 2.8:1 (light) and
+  3.8:1 (dark); the Scientific and Currency tabs reference their panels through
+  `aria-controls` before a mode is first mounted; and at 200% text size on a
+  390 px screen the tab labels overflow by about 12 px and the Simple display
+  clips about 5 px. The [README](README.md#known-limitations) gives details.
 
 ## 12. Implementation status
 
