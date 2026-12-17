@@ -5,19 +5,16 @@ and **Currency**. A React and TypeScript frontend calls a Go REST service that
 performs every calculation.
 
 > **Project status: M1 is complete.** The shared foundation and Scientific mode
-> are implemented and verified, including the shared test and wiring seams that let
-> Simple and Currency modes be built independently
-> ([ARCHITECTURE.md, section 7.5](ARCHITECTURE.md#75-shared-seams-for-independent-modes)).
-> Simple and Currency modes are specified in [PRD.md](PRD.md) and
-> [ARCHITECTURE.md](ARCHITECTURE.md) but not built yet; every section that
-> describes them is marked *planned*.
+> are implemented and verified. Simple mode is implemented, with final
+> verification pending. Currency mode remains planned. See [PRD.md](PRD.md)
+> and [ARCHITECTURE.md](ARCHITECTURE.md) for the requirements and architecture.
 
 The application is delivered in three milestones, in this order:
 
 | Milestone | Content | Status |
 |---|---|---|
 | M1 | Shared foundation and **Scientific mode** (`evaluate` and `health` endpoints, Docker) | Implemented and verified |
-| M2 | **Simple mode** (`operations` endpoint) | Planned |
+| M2 | **Simple mode** (`operations` endpoint) | Implemented; final verification pending |
 | M3 | **Currency mode** (`currencies` and `convert` endpoints) and final integration | Planned |
 
 ## Features
@@ -35,7 +32,7 @@ parentheses, for example `2 * (3 + 4)^2 - log(1000)`.
 - Exact results where mathematics allows: `0.1 + 0.2 = 0.3`,
   `1/3*3 = 1`, `log(8, 2) = 3`, `sin(30) = 0.5` in degrees
 
-**Simple mode (planned, M2).** An everyday calculator in the classic immediate-execution
+**Simple mode (M2).** An everyday calculator in the classic immediate-execution
 style (`2 + 3 × 4 =` gives `20`). Add, subtract, multiply, divide, percent,
 square root, square, reciprocal and sign toggle, with clear, clear-entry and
 backspace. Full keyboard support. `1 ÷ 3 × 3 =` shows `1`: the service keeps
@@ -165,20 +162,24 @@ Angles use degrees by default; the DEG/RAD toggle switches to radians. Press
 `Enter` to evaluate and `Escape` to clear. Every key is reachable with Tab, and
 the expression is typed directly.
 
-### Simple mode (planned, M2)
+### Simple mode (M2)
 
-Not in the current build. The intended behaviour:
+Select Simple or open `#simple`. With no hash, Simple is the first mode.
 
 | Key | Action |
 |---|---|
-| `0-9`, `.` | Enter a number |
+| `0-9`, `.` | Enter a number (up to 16 digits) |
 | `+ - * /` | Operators |
 | `Enter` or `=` | Equals; pressing it again repeats the last operation |
-| `Backspace` | Delete the last digit |
+| `Backspace` | Delete the last digit of a typed entry |
 | `Escape` | Clear all |
 | `%` | Percent. After `a + b` or `a - b` it means b percent of a; otherwise b / 100 |
 
 CE clears the current entry, C clears everything, `±` toggles the sign.
+`1/x`, `x²` and `√` perform reciprocal, square and square root. A digit
+replaces a computed result, while operators carry its exact value forward.
+Keys are processed in order during requests. Tab reaches every button;
+Enter and Space activate the focused button.
 
 ### Currency mode (planned, M3)
 
@@ -208,7 +209,7 @@ status mapping are in [ARCHITECTURE.md, section 6](ARCHITECTURE.md#6-api-contrac
 |---|---|---|
 | `GET /health` | Liveness | Implemented (M1) |
 | `POST /evaluate` | Evaluate an expression | Implemented (M1) |
-| `POST /operations` | One named operation on numbers | Planned (M2) |
+| `POST /operations` | One named operation on numbers | Implemented (M2) |
 | `GET /currencies` | Supported currencies | Planned (M3) |
 | `POST /convert` | Convert an amount | Planned (M3) |
 
@@ -259,9 +260,9 @@ curl -s -X POST http://localhost:8080/api/v1/evaluate \
 # result "1", exact "1"
 ```
 
-### Named operations (M2, planned)
+### Named operations (M2)
 
-Not in the current build; this is the planned contract.
+The service returns the display value and the exact continuation token.
 
 ```bash
 curl -s -X POST http://localhost:8080/api/v1/operations \
@@ -395,7 +396,7 @@ without a run behind them.
 backend/    Go service: apperr, calc, expr, httpapi, config, cmd/server
             (currency arrives with M3)
 frontend/   React app: api, components, lib, styles, modes
-            (scientific today; simple with M2, currency with M3)
+            (scientific and simple; currency with M3)
 contract/   Request and response fixtures shared by backend and frontend tests
 coverage/   Final coverage reports from real test runs (added at M3)
 ```
@@ -419,9 +420,9 @@ layout and the extension points are in
   perfect roots, integer-valued logarithms, special angles), never from
   "close enough" tolerances.
 - **Two calculation endpoints.** Scientific mode sends a whole expression to a
-  hand-written parser with documented precedence (`evaluate`, built). Simple
-  mode will send one operation at a time and behave like a pocket calculator
-  (`operations`, planned for M2).
+  hand-written parser with documented precedence (`evaluate`). Simple
+  mode sends one operation at a time and behaves like a pocket calculator
+  (`operations`).
 - **No backend dependencies.** Go's standard library covers routing, JSON,
   logging and testing.
 - **Resilient currency data (planned for M3).** One upstream call fetches every rate; the

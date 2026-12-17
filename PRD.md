@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Document status | M1 implemented and verified; M2 and M3 planned |
+| Document status | M1 implemented and verified; M2 implemented, final verification pending; M3 planned |
 | Date | 2026-12-17 |
 | Related documents | [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
 
@@ -20,7 +20,7 @@ Delivery is split into three milestones, in this order:
 | Milestone | Content | Status |
 |---|---|---|
 | **M1** | Shared application foundation and **Scientific mode** | Implemented and verified |
-| **M2** | **Simple mode** | Planned |
+| **M2** | **Simple mode** | Implemented; final verification pending |
 | **M3** | **Currency mode** and final integration | Planned |
 
 Every requirement below carries its milestone. Statements in this document
@@ -181,7 +181,7 @@ Scientific-mode feature, and the mode labels make the difference clear.
 | S-3 | Equals applies the pending operation. Pressing equals again repeats the last operation with the last operand (`2 + 3 = =` shows `8`). | Should |
 | S-4 | Unary keys: percent, square root, square (x squared), reciprocal (1/x) and sign toggle. | Must |
 | S-5 | Percent follows the conventional rule: after `a + b` or `a - b` it means "b percent of a" (`200 + 10 %` shows operand `20`, then `=` gives `220`); after `a × b` or `a ÷ b`, or with no pending operator, it means `b / 100`. | Must |
-| S-6 | C clears everything. CE clears the current entry only. Backspace removes the last digit. | Must |
+| S-6 | C clears everything. CE clears the current entry only. Backspace removes the last digit of a typed entry; a new digit replaces a computed result. | Must |
 | S-7 | The display shows the current entry or result prominently and a secondary line with the pending expression (for example `12 +`). | Must |
 | S-8 | Division by zero, square root of a negative number and out-of-range results show a clear message and leave the calculator usable: the next digit starts a fresh entry. | Must |
 | S-9 | Results are displayed with up to 15 significant digits. Very large or small values switch to scientific notation (`1.5e+30`). | Must |
@@ -275,9 +275,10 @@ CSS pixels: the first page ends with `Ans` and `More`, the second page holds
 "Keyboard" toggle appears next to History (X-16). The Inv toggle changes
 `sin cos tan` to `sin⁻¹ cos⁻¹ tan⁻¹`.
 
-### 6.3 Simple mode layout (planned, M2)
+### 6.3 Simple mode layout (M2)
 
-Keys carry the same symbols as the Scientific keypad (`× ÷ − √`).
+Keys carry the same symbols as the Scientific keypad (`× ÷ − √`). The
+four-column card uses the shared components and tokens with a 28rem maximum width.
 
 ```
 +-----------------------------+

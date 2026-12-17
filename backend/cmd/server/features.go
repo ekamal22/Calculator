@@ -29,7 +29,7 @@ type featureEnv struct {
 //     builds the feature from env before the return statement.
 func features(env featureEnv) ([]httpapi.Feature, error) {
 	return []httpapi.Feature{
-		// [M2] Simple mode: operations goes here.
+		httpapi.NewOperations(), // Simple mode
 
 		httpapi.NewEvaluate(), // Scientific mode
 

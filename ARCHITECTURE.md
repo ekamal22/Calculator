@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Document status | M1 implemented and verified; M2 and M3 planned |
+| Document status | M1 implemented and verified; M2 implemented, final verification pending; M3 planned |
 | Date | 2026-12-17 |
 | Related documents | [README.md](README.md), [PRD.md](PRD.md) |
 
@@ -338,11 +338,12 @@ decimal exponent to 400 in magnitude before it reaches `big.Rat`, so
 `1e999999999` can never allocate. `NaN`, `Infinity`, hex, underscores and
 surrounding spaces are rejected with `INVALID_OPERAND`.
 
-### 4.3 Named operations (`calc/apply.go`, M2, planned)
+### 4.3 Named operations (`calc/apply.go`, M2)
 
 The primitives (`Add`, `Sub`, `Mul`, `Div`, `Pow`, `Sqrt`, `Neg`) belong to
 the M1 foundation because the expression evaluator uses them. M2 adds the
-dispatcher that the `operations` endpoint calls:
+`Apply` dispatcher that the `operations` endpoint calls. It validates the
+operation and operand count before parsing exact numbers:
 
 | Operation | Operands | Rule |
 |---|---|---|
@@ -355,7 +356,9 @@ dispatcher that the `operations` endpoint calls:
 
 The two-operand `percent` lets the Simple-mode frontend implement the
 conventional "b percent of a" rule (S-5) with one call and no arithmetic in the
-browser.
+browser. It uses a single rational calculation before the precision guard,
+avoiding intermediate rounding and overflow. Square and reciprocal use
+`power` with exponent `2` and `divide` with numerator `1` respectively.
 
 ### 4.4 Expression engine (`expr`, M1)
 
@@ -694,18 +697,31 @@ announced. On touch devices (`pointer: coarse`) the field uses `inputmode="none"
 so the keypad is the input, and a keyboard key restores the system keyboard
 (X-16).
 
-### 5.4 Simple mode (M2, planned)
+### 5.4 Simple mode (M2)
 
-Built around two pure functions. `plan(state, key)` returns the next state and,
-when a calculation is needed, an `OperationRequest`. The hook performs the
-request through `services.operations` and passes the outcome to
-`settle(state, outcome)`. The hook queues keys in order so state never races an
-in-flight call (S-11). State holds each operand as `{ display, exact? }`: a
-typed entry has only a display string (a plain decimal), a computed result also
-has the backend's `exact` token, and requests send `exact` whenever it exists
-(S-13). Sign toggle edits typed entries locally and calls `negate` for computed
-results (S-12). All rules in PRD sections 5.4 and 8.6 are unit-testable without
-React or network.
+`modes/simple/engine.ts` contains two pure functions. `plan(state, key)`
+returns the next state and, when a calculation is needed, a request plus its
+settlement instructions. `useSimple` performs the request through
+`services.operations.apply` and passes the outcome to `settle(plan, outcome)`.
+A FIFO queue drains one key at a time, with at most one request in flight.
+Unmounting aborts the request; hidden modes ignore global keys but keep state.
+
+An operand is `{ display, exact? }`: a typed entry has only its decimal text;
+a computed result also has the backend's `exact` token. Requests use the token
+when present (S-13). The state distinguishes entry, waiting for a right operand,
+result and error. It keeps a pending binary operation and the last right
+operand for repeated equals. Sign toggle edits typed entries locally and calls
+`negate` for computed results. Backspace edits only a typed entry, so it never
+silently changes a rounded result into an operand. The next digit replaces a
+computed result or recovers from an error. CE clears the entry without clearing
+the pending operator. C clears all state.
+
+`SimpleMode` uses the shared shell, display, error and keypad components. Its
+four-column keypad has a mode-local 28rem maximum card width and the shared
+light and dark design tokens. The key map supports ASCII keyboard operators
+and calculator symbols; native Enter and Space activate a focused button.
+`contract/operations.json` is registered by `operations_test.go` and is reused
+by the frontend API and pure engine tests.
 
 ### 5.5 Currency mode (M3, planned)
 
@@ -804,7 +820,7 @@ Errors: `INVALID_REQUEST`, `INVALID_ANGLE_UNIT`, `INVALID_OPERAND` (invalid
 `EXPRESSION_TOO_COMPLEX`, `DIVISION_BY_ZERO`, `DOMAIN_ERROR`, `OUT_OF_RANGE`
 (422).
 
-### 6.3 `POST /operations` (M2, planned)
+### 6.3 `POST /operations` (M2)
 
 Request:
 
@@ -1136,6 +1152,10 @@ verification notes and does not block a milestone.
 | D36 | Changing the angle unit drops a displayed result or error and cancels a pending request; `ans` and the history are kept, and the reducer refuses an answer computed in another unit | Leaving the result on screen; recalculating automatically | A result belongs to the unit it was computed in; showing it under the other unit is wrong, and a silent recalculation would hide the change. `ans` is a plain number and each history entry records its own unit. |
 | D37 | `pi` stays an exact multiple through identity operations (`+ 0`, `- 0`, `* 1`, `/ 1`, `^ 1`) and `abs` | Exact `pi^n` monomials; a symbolic engine | Covers the identities users write without turning the evaluator into algebra. |
 | D38 | The field shows calculator notation: keys insert `π × ÷ − √( ∛( sin⁻¹( Ans`, the backend lexer and parser accept those symbols as aliases, and the frontend sends the text unchanged | Translating the symbols to ASCII in the frontend before sending; showing ASCII in the field | No translation layer means no position mapping for error highlighting (`pi` and `π` differ in length), history and `exact` round trips are verbatim, pasted text from other calculators works, and the ASCII forms keep working. Costs six aliases in the backend. |
+| D39 | Simple mode uses a pure plan/settle state engine and a FIFO request queue | Concurrent requests or local arithmetic | Every key is applied in order; exact tokens survive chaining and repeated equals. |
+| D40 | Relative percent is a single rational operation, with one precision guard at its end | Multiply then divide as two guarded operations | Prevents unnecessary intermediate overflow and rounding. |
+| D41 | Backspace edits a typed entry only; a digit replaces a computed result | Editing the rounded display and implicitly reusing it as exact | Continuation always retains the actual backend token. |
+| D42 | Simple uses a four-column keypad and a mode-local 28rem card maximum | The wide Scientific layout | Compact familiar everyday calculator without changing shared components or tokens. |
 | D50 | Currency `result` is rounded once, by the service, to the target currency's minor units; `rate` is given to 6 significant digits; no `exact` field (M3, planned) | A six-decimal result rounded again in the browser; an `exact` token | Two roundings can disagree with one (0.4999995 becomes 0.500000 and then 1, where one rounding gives 0), and the browser must never round. Nothing continues a calculation from a currency amount, so an exact token would have no consumer. |
 | D51 | One amount policy in the service and the form: trimmed, `\d{1,15}(\.\d{0,6})?` or `\.\d{1,6}` (M3, planned) | Trimming only in the browser; allowing signs, exponents or more decimals; rejecting `.5` and `250.` | `250.` appears while typing and must not flash an error; one rule means the form never sends what the service rejects, and the contract fixtures cover both sides with the same cases. |
 | D52 | Feature-owned error codes and wire types: `INVALID_AMOUNT`, `UNSUPPORTED_CURRENCY`, `RATES_UNAVAILABLE` live in `currency`; wire types live in the feature's api file | Adding constants to `apperr` and types to `api/types.ts` | Two modes built in parallel would edit the same lists. `apperr` already states that features add their own codes. |
@@ -1198,8 +1218,9 @@ built, tested and verified. Measured test and coverage results are in the
 | Contract fixtures: `health`, `evaluate` | M1 | Implemented and verified |
 | Architecture test and lint boundaries | M1 | Implemented and verified |
 | Shared seams for parallel modes (section 7.5): `fakeServices`, `forState`, fixture registry, `features(env)`, import markers | M1 | Implemented and verified |
-| Backend: `calc/apply.go`, API: `operations` | M2 | Planned |
-| Simple mode | M2 | Planned |
+| Backend: `calc/apply.go`, API: `operations` | M2 | Implemented; final verification pending |
+| Simple mode | M2 | Implemented; final verification pending |
+| Contract fixture: `operations` | M2 | Implemented; final verification pending |
 | Backend: `currency`, API: `currencies`, `convert` | M3 | Planned |
 | Currency mode | M3 | Planned |
 | Coverage reports | M3 | Planned |

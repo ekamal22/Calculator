@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { ComponentType } from 'react';
 import App from './App';
-import type { ModeDefinition } from './modes/registry';
+import { modes, type ModeDefinition } from './modes/registry';
 import type { ModeProps } from './modes/types';
 import { expectNoAxeViolations, response, servicesWith } from './test/render';
 
@@ -26,23 +26,47 @@ const twoModes: readonly ModeDefinition[] = [
 ];
 
 describe('App with the real registry', () => {
-  it('shows Scientific mode without a tab bar while it is the only mode', async () => {
+  it('shows Simple by default and lists the registered modes in order', async () => {
     render(<App services={services} />);
-    expect(await screen.findByRole('textbox', { name: 'Expression' })).toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Simple calculator keys' })).toBeVisible();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(
+      modes.map((mode) => mode.label),
+    );
     expect(screen.getByRole('heading', { level: 1, name: 'Calculator' })).toBeInTheDocument();
+  });
+
+  it('omits tabs when only Scientific is registered', async () => {
+    render(<App services={services} modeList={modes.filter((mode) => mode.id === 'scientific')} />);
+    expect(await screen.findByRole('textbox', { name: 'Expression' })).toBeVisible();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  });
+
+  it('keeps the real modes mounted and ignores keys in the hidden calculator', async () => {
+    render(<App services={services} />);
+    const user = userEvent.setup();
+    await screen.findByRole('group', { name: 'Simple calculator keys' });
+    await user.click(screen.getByRole('button', { name: '7' }));
+    await user.click(screen.getByRole('tab', { name: 'Scientific' }));
+    const expression = await screen.findByRole('textbox', { name: 'Expression' });
+    await user.type(expression, '2');
+    await user.click(screen.getByRole('tab', { name: 'Simple' }));
+    expect(screen.getByRole('status', { name: 'Simple calculator display' })).toHaveTextContent(
+      '7',
+    );
+    await user.click(screen.getByRole('tab', { name: 'Scientific' }));
+    expect(expression).toHaveValue('2');
   });
 
   it('has no axe violations', async () => {
     const { container } = render(<App services={services} />);
-    await screen.findByRole('textbox', { name: 'Expression' });
+    await screen.findByRole('group', { name: 'Simple calculator keys' });
     await expectNoAxeViolations(container);
   });
 
   it('falls back to the first mode for an unknown hash', async () => {
     window.location.hash = '#nonsense';
     render(<App services={services} />);
-    expect(await screen.findByRole('textbox', { name: 'Expression' })).toBeVisible();
+    expect(await screen.findByRole('group', { name: 'Simple calculator keys' })).toBeVisible();
   });
 });
 

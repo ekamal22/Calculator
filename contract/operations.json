@@ -1,0 +1,757 @@
+{
+  "description": "Named operations, exact-token continuation and input errors",
+  "method": "POST",
+  "path": "/api/v1/operations",
+  "cases": [
+    {
+      "name": "addition",
+      "request": {
+        "operation": "add",
+        "operands": [
+          "0.1",
+          "0.2"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "add",
+        "operands": [
+          "0.1",
+          "0.2"
+        ],
+        "result": "0.3",
+        "exact": "3/10"
+      }
+    },
+    {
+      "name": "subtract",
+      "request": {
+        "operation": "subtract",
+        "operands": [
+          "5",
+          "7"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "subtract",
+        "operands": [
+          "5",
+          "7"
+        ],
+        "result": "-2",
+        "exact": "-2"
+      }
+    },
+    {
+      "name": "division exact token",
+      "request": {
+        "operation": "divide",
+        "operands": [
+          "1",
+          "3"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "divide",
+        "operands": [
+          "1",
+          "3"
+        ],
+        "result": "0.333333333333333",
+        "exact": "1/3"
+      }
+    },
+    {
+      "name": "multiply exact token",
+      "request": {
+        "operation": "multiply",
+        "operands": [
+          "1/3",
+          "3"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "multiply",
+        "operands": [
+          "1/3",
+          "3"
+        ],
+        "result": "1",
+        "exact": "1"
+      }
+    },
+    {
+      "name": "two thirds",
+      "request": {
+        "operation": "divide",
+        "operands": [
+          "2",
+          "3"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "divide",
+        "operands": [
+          "2",
+          "3"
+        ],
+        "result": "0.666666666666667",
+        "exact": "2/3"
+      }
+    },
+    {
+      "name": "one seventh times seven",
+      "request": {
+        "operation": "multiply",
+        "operands": [
+          "1/7",
+          "7"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "multiply",
+        "operands": [
+          "1/7",
+          "7"
+        ],
+        "result": "1",
+        "exact": "1"
+      }
+    },
+    {
+      "name": "square",
+      "request": {
+        "operation": "power",
+        "operands": [
+          "3",
+          "2"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "power",
+        "operands": [
+          "3",
+          "2"
+        ],
+        "result": "9",
+        "exact": "9"
+      }
+    },
+    {
+      "name": "root",
+      "request": {
+        "operation": "sqrt",
+        "operands": [
+          "9"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "sqrt",
+        "operands": [
+          "9"
+        ],
+        "result": "3",
+        "exact": "3"
+      }
+    },
+    {
+      "name": "reciprocal",
+      "request": {
+        "operation": "divide",
+        "operands": [
+          "1",
+          "4"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "divide",
+        "operands": [
+          "1",
+          "4"
+        ],
+        "result": "0.25",
+        "exact": "1/4"
+      }
+    },
+    {
+      "name": "percent of base",
+      "request": {
+        "operation": "percent",
+        "operands": [
+          "200",
+          "10"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "percent",
+        "operands": [
+          "200",
+          "10"
+        ],
+        "result": "20",
+        "exact": "20"
+      }
+    },
+    {
+      "name": "percent",
+      "request": {
+        "operation": "percent",
+        "operands": [
+          "50"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "percent",
+        "operands": [
+          "50"
+        ],
+        "result": "0.5",
+        "exact": "1/2"
+      }
+    },
+    {
+      "name": "negate exact",
+      "request": {
+        "operation": "negate",
+        "operands": [
+          "1/3"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "negate",
+        "operands": [
+          "1/3"
+        ],
+        "result": "-0.333333333333333",
+        "exact": "-1/3"
+      }
+    },
+    {
+      "name": "JSON numbers",
+      "request": {
+        "operation": "add",
+        "operands": [
+          2,
+          3
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "add",
+        "operands": [
+          "2",
+          "3"
+        ],
+        "result": "5",
+        "exact": "5"
+      }
+    },
+    {
+      "name": "no snapping",
+      "request": {
+        "operation": "subtract",
+        "operands": [
+          "1/3",
+          "0.333333333333333"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "subtract",
+        "operands": [
+          "1/3",
+          "0.333333333333333"
+        ],
+        "result": "3.33333333333333e-16",
+        "exact": "1/3000000000000000"
+      }
+    },
+    {
+      "name": "repeat",
+      "request": {
+        "operation": "add",
+        "operands": [
+          "5",
+          "3"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "add",
+        "operands": [
+          "5",
+          "3"
+        ],
+        "result": "8",
+        "exact": "8"
+      }
+    },
+    {
+      "name": "zero percent",
+      "request": {
+        "operation": "percent",
+        "operands": [
+          "0"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "percent",
+        "operands": [
+          "0"
+        ],
+        "result": "0",
+        "exact": "0"
+      }
+    },
+    {
+      "name": "negative power",
+      "request": {
+        "operation": "power",
+        "operands": [
+          "2",
+          "-2"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "power",
+        "operands": [
+          "2",
+          "-2"
+        ],
+        "result": "0.25",
+        "exact": "1/4"
+      }
+    },
+    {
+      "name": "same operand",
+      "request": {
+        "operation": "add",
+        "operands": [
+          "5",
+          "5"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "add",
+        "operands": [
+          "5",
+          "5"
+        ],
+        "result": "10",
+        "exact": "10"
+      }
+    },
+    {
+      "name": "minus base percent",
+      "request": {
+        "operation": "subtract",
+        "operands": [
+          "200",
+          "20"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "subtract",
+        "operands": [
+          "200",
+          "20"
+        ],
+        "result": "180",
+        "exact": "180"
+      }
+    },
+    {
+      "name": "left to right intermediate",
+      "request": {
+        "operation": "add",
+        "operands": [
+          "2",
+          "3"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "add",
+        "operands": [
+          "2",
+          "3"
+        ],
+        "result": "5",
+        "exact": "5"
+      }
+    },
+    {
+      "name": "left to right final",
+      "request": {
+        "operation": "multiply",
+        "operands": [
+          "5",
+          "4"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "multiply",
+        "operands": [
+          "5",
+          "4"
+        ],
+        "result": "20",
+        "exact": "20"
+      }
+    },
+    {
+      "name": "relative percent result",
+      "request": {
+        "operation": "add",
+        "operands": [
+          "200",
+          "20"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "add",
+        "operands": [
+          "200",
+          "20"
+        ],
+        "result": "220",
+        "exact": "220"
+      }
+    },
+    {
+      "name": "multiplicative percentage",
+      "request": {
+        "operation": "percent",
+        "operands": [
+          "10"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "percent",
+        "operands": [
+          "10"
+        ],
+        "result": "0.1",
+        "exact": "1/10"
+      }
+    },
+    {
+      "name": "multiplicative percentage result",
+      "request": {
+        "operation": "multiply",
+        "operands": [
+          "50",
+          "1/10"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "multiply",
+        "operands": [
+          "50",
+          "1/10"
+        ],
+        "result": "5",
+        "exact": "5"
+      }
+    },
+    {
+      "name": "decimal key sequence",
+      "request": {
+        "operation": "add",
+        "operands": [
+          "0.5",
+          "0.5"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "add",
+        "operands": [
+          "0.5",
+          "0.5"
+        ],
+        "result": "1",
+        "exact": "1"
+      }
+    },
+    {
+      "name": "one seventh",
+      "request": {
+        "operation": "divide",
+        "operands": [
+          "1",
+          "7"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "divide",
+        "operands": [
+          "1",
+          "7"
+        ],
+        "result": "0.142857142857143",
+        "exact": "1/7"
+      }
+    },
+    {
+      "name": "multiply two thirds",
+      "request": {
+        "operation": "multiply",
+        "operands": [
+          "2/3",
+          "3"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "multiply",
+        "operands": [
+          "2/3",
+          "3"
+        ],
+        "result": "2",
+        "exact": "2"
+      }
+    },
+    {
+      "name": "negated third multiply",
+      "request": {
+        "operation": "multiply",
+        "operands": [
+          "-1/3",
+          "3"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "multiply",
+        "operands": [
+          "-1/3",
+          "3"
+        ],
+        "result": "-1",
+        "exact": "-1"
+      }
+    },
+    {
+      "name": "operator replace",
+      "request": {
+        "operation": "multiply",
+        "operands": [
+          "3",
+          "4"
+        ]
+      },
+      "status": 200,
+      "response": {
+        "operation": "multiply",
+        "operands": [
+          "3",
+          "4"
+        ],
+        "result": "12",
+        "exact": "12"
+      }
+    },
+    {
+      "name": "unknown operation",
+      "request": {
+        "operation": "bogus",
+        "operands": [
+          "1"
+        ]
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "UNKNOWN_OPERATION",
+          "message": "Unknown operation"
+        }
+      }
+    },
+    {
+      "name": "wrong operand count",
+      "request": {
+        "operation": "add",
+        "operands": [
+          "1"
+        ]
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_OPERAND_COUNT",
+          "message": "Wrong number of operands for this operation"
+        }
+      }
+    },
+    {
+      "name": "non-numeric",
+      "request": {
+        "operation": "add",
+        "operands": [
+          "abc",
+          "1"
+        ]
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_OPERAND",
+          "message": "Not a valid number"
+        }
+      }
+    },
+    {
+      "name": "empty operand",
+      "request": {
+        "operation": "negate",
+        "operands": [
+          ""
+        ]
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_OPERAND",
+          "message": "A number is required"
+        }
+      }
+    },
+    {
+      "name": "NaN",
+      "request": {
+        "operation": "negate",
+        "operands": [
+          "NaN"
+        ]
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_OPERAND",
+          "message": "Not a valid number"
+        }
+      }
+    },
+    {
+      "name": "infinity",
+      "request": {
+        "operation": "negate",
+        "operands": [
+          "Infinity"
+        ]
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_OPERAND",
+          "message": "Not a valid number"
+        }
+      }
+    },
+    {
+      "name": "exponent limit",
+      "request": {
+        "operation": "negate",
+        "operands": [
+          "1e500"
+        ]
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "INVALID_OPERAND",
+          "message": "Exponent is too large"
+        }
+      }
+    },
+    {
+      "name": "divide by zero",
+      "request": {
+        "operation": "divide",
+        "operands": [
+          "1",
+          "0"
+        ]
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "DIVISION_BY_ZERO",
+          "message": "Cannot divide by zero"
+        }
+      }
+    },
+    {
+      "name": "zero over zero",
+      "request": {
+        "operation": "divide",
+        "operands": [
+          "0",
+          "0"
+        ]
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "DIVISION_BY_ZERO",
+          "message": "Cannot divide by zero"
+        }
+      }
+    },
+    {
+      "name": "negative root",
+      "request": {
+        "operation": "sqrt",
+        "operands": [
+          "-4"
+        ]
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "DOMAIN_ERROR",
+          "message": "Square root is not defined for negative numbers"
+        }
+      }
+    },
+    {
+      "name": "result out of range",
+      "request": {
+        "operation": "multiply",
+        "operands": [
+          "1e307",
+          "100"
+        ]
+      },
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "OUT_OF_RANGE",
+          "message": "Result is too large or too small to represent"
+        }
+      }
+    }
+  ]
+}

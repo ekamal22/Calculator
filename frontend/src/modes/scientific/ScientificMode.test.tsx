@@ -8,6 +8,7 @@ import type { EvaluateRequest, EvaluateResponse } from '../../api/types';
 import { contractFetch, loadFixture } from '../../test/contract';
 import {
   expectNoAxeViolations,
+  fakeServices,
   renderWithServices,
   response,
   servicesWith,
@@ -252,7 +253,7 @@ describe('Scientific mode: errors', () => {
     const api = createScientificApi(
       createHttpClient({ fetch: () => Promise.reject(new TypeError('x')) }),
     );
-    renderWithServices(<ScientificMode active />, { scientific: api });
+    renderWithServices(<ScientificMode active />, fakeServices({ scientific: api }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Expression' }), '1{Enter}');
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Cannot reach the calculator service');
@@ -338,7 +339,7 @@ describe('Scientific mode against the shared contract fixture', () => {
     const expected = testCase.response as EvaluateResponse;
     const { fetch: fake } = contractFetch(fixture, { angleUnit: 'degrees' });
     const api = createScientificApi(createHttpClient({ fetch: fake }));
-    renderWithServices(<ScientificMode active />, { scientific: api });
+    renderWithServices(<ScientificMode active />, fakeServices({ scientific: api }));
     if (request.angleUnit === 'radians') await press('Radians');
     const field = screen.getByRole('textbox', { name: 'Expression' });
     await userEvent.click(field);

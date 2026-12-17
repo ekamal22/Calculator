@@ -1,0 +1,4 @@
+/* An everyday keypad is narrower than the Scientific expression workspace. */
+.simple {
+  --card-max-width: 28rem;
+}

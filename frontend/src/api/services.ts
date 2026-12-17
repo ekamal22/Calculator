@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import { createHttpClient, type HttpClient } from './http';
-// [M2] import { createOperationsApi, type OperationsApi } from './operations';
+import { createOperationsApi, type OperationsApi } from './operations';
 import { createScientificApi, type ScientificApi } from './scientific';
 // [M3] import { createCurrencyApi, type CurrencyApi } from './currency';
 
@@ -17,14 +17,14 @@ import { createScientificApi, type ScientificApi } from './scientific';
  * else in this file or in the shared test helpers changes when a mode is added.
  */
 export interface ApiServices {
-  // [M2] operations: OperationsApi
+  operations: OperationsApi;
   scientific: ScientificApi;
   // [M3] currency: CurrencyApi
 }
 
 export function createApiServices(http: HttpClient = createHttpClient()): ApiServices {
   return {
-    // [M2] operations: createOperationsApi(http),
+    operations: createOperationsApi(http),
     scientific: createScientificApi(http),
     // [M3] currency: createCurrencyApi(http),
   };

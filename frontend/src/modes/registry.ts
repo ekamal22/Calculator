@@ -20,7 +20,7 @@ export interface ModeDefinition {
  *   - Currency mode adds its entry on the line marked [M3], after Scientific.
  */
 export const modes: readonly ModeDefinition[] = [
-  // [M2] { id: 'simple', label: 'Simple', load: () => import('./simple/SimpleMode') },
+  { id: 'simple', label: 'Simple', load: () => import('./simple/SimpleMode') },
   { id: 'scientific', label: 'Scientific', load: () => import('./scientific/ScientificMode') },
   // [M3] { id: 'currency', label: 'Currency', load: () => import('./currency/CurrencyMode') },
 ];
